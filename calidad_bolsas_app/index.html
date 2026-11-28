@@ -937,7 +937,7 @@
                   📅 Calendario y Rastreador del Día
                 </button>
                 <button id="btn-emb-tab-pasadas" class="btn-secondary" onclick="switchEmbarquesSubTab('pasadas')" style="padding: 9px 16px; font-weight: 700;">
-                  📦 Cargas Pasadas (Por Factura)
+                  📦 Cargas Pasadas (Factura / PO)
                 </button>
                 <button class="btn-primary" onclick="openEmbarqueFormModal()" style="background: #ea580c; border-color: #c2410c; padding: 9px 18px; font-weight: 800;">
                   ➕ Programar Nueva Carga
@@ -1041,8 +1041,8 @@
             <div class="card" style="padding: 1.25rem; margin-bottom: 1.5rem;">
               <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; align-items: end;">
                 <div>
-                  <label style="font-size: 0.82rem; font-weight: 700; color: var(--text-main); display: block; margin-bottom: 4px;">🧾 Buscar por Número de Factura</label>
-                  <input type="text" id="emb-pasadas-search-factura" class="form-control" placeholder="Ej. F-1045, 88920..." oninput="renderEmbarquesPasadas()" />
+                  <label style="font-size: 0.82rem; font-weight: 700; color: var(--text-main); display: block; margin-bottom: 4px;">🧾 Buscar por Factura o PO</label>
+                  <input type="text" id="emb-pasadas-search-factura" class="form-control" placeholder="Ej. F-1045, PO-88920..." oninput="renderEmbarquesPasadas()" />
                 </div>
                 <div>
                   <label style="font-size: 0.82rem; font-weight: 700; color: var(--text-main); display: block; margin-bottom: 4px;">🏷️ Filtrar por Marca</label>
@@ -1071,7 +1071,7 @@
 
         <!-- MODAL: PROGRAMAR O EDITAR CARGA DE EMBARQUE -->
         <div id="embarque-form-modal" class="modal-overlay" style="display: none; z-index: 9999;">
-          <div class="modal-content" style="max-width: 560px; width: 95%;">
+          <div class="modal-content" style="max-width: 580px; width: 95%; max-height: 92vh; overflow-y: auto;">
             <button class="modal-close" onclick="closeEmbarqueFormModal()">×</button>
             <h3 id="embarque-form-modal-title" style="margin-bottom: 1rem; color: #c2410c; font-size: 1.3rem; display: flex; align-items: center; gap: 8px;">
               🚚 Programar Carga de Embarque
@@ -1081,11 +1081,28 @@
               <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
                 <div class="form-group">
                   <label style="font-weight: 700; font-size: 0.85rem;">📅 Fecha Programada *</label>
-                  <input type="date" id="emb-form-fecha" class="form-control" required />
+                  <input type="date" id="emb-form-fecha" class="form-control" onchange="checkEmbarqueReprogAuto()" required />
                 </div>
                 <div class="form-group">
-                  <label style="font-weight: 700; font-size: 0.85rem;">🕒 Hora Programada *</label>
-                  <input type="time" id="emb-form-hora" class="form-control" required />
+                  <label style="font-weight: 700; font-size: 0.85rem;">🕒 Hora Programada</label>
+                  <input type="time" id="emb-form-hora" class="form-control" onchange="checkEmbarqueReprogAuto()" required />
+                  <label style="display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 0.78rem; font-weight: 700; color: #b45309; cursor: pointer; text-transform: none;">
+                    <input type="checkbox" id="emb-form-sin-hora" onchange="toggleEmbarqueSinHora(this.checked); checkEmbarqueReprogAuto();" style="width: 15px; height: 15px; cursor: pointer;" />
+                    ⏳ Sin hora programada (programar después)
+                  </label>
+                </div>
+              </div>
+
+              <!-- Panel de Reprogramación (Visible al editar o reprogramar una carga existente) -->
+              <div id="emb-form-reprog-box" style="display: none; padding: 12px; border-radius: 8px; background: #f5f3ff; border: 1px solid #c4b5fd;">
+                <label style="display: flex; align-items: center; gap: 8px; font-size: 0.84rem; font-weight: 800; color: #6d28d9; cursor: pointer; text-transform: none; margin-bottom: 6px;">
+                  <input type="checkbox" id="emb-form-es-reprogramacion" onchange="toggleEmbarqueReprogMotivo(this.checked)" style="width: 16px; height: 16px; cursor: pointer;" />
+                  🔄 Registrar cambio como Reprogramación de Carga
+                </label>
+                <div id="emb-form-reprog-prev-info" style="font-size: 0.78rem; color: #5b21b6; margin-bottom: 6px;"></div>
+                <div id="emb-form-reprog-motivo-wrap" style="display: none;">
+                  <label style="font-size: 0.76rem; font-weight: 700; color: #5b21b6; display: block; margin-bottom: 4px;">Motivo de la Reprogramación (Opcional)</label>
+                  <input type="text" id="emb-form-reprog-motivo" class="form-control" placeholder="Ej. Retraso de unidad, cambio solicitado por cliente..." />
                 </div>
               </div>
 
@@ -1108,9 +1125,14 @@
                   <input type="text" id="emb-form-marca-otro" class="form-control" placeholder="Escribe el nombre de la marca..." style="display: none; margin-top: 6px;" />
                 </div>
                 <div class="form-group">
-                  <label style="font-weight: 700; font-size: 0.85rem;">🧾 Número de Factura *</label>
-                  <input type="text" id="emb-form-factura" class="form-control" placeholder="Ej. F-10420 o Pendiente" required />
+                  <label style="font-weight: 700; font-size: 0.85rem;">📋 PO *</label>
+                  <input type="text" id="emb-form-po" class="form-control" placeholder="Ej. PO-10420" required />
                 </div>
+              </div>
+
+              <div id="emb-form-factura-edit-wrap" class="form-group" style="display: none;">
+                <label style="font-weight: 700; font-size: 0.85rem; color: #15803d;">🧾 Número de Factura (Asignada al finalizar)</label>
+                <input type="text" id="emb-form-factura-edit" class="form-control" placeholder="Ej. F-10420 (se agrega al terminar la carga)" />
               </div>
 
               <div class="form-group">
@@ -1142,17 +1164,22 @@
 
         <!-- MODAL: FINALIZAR CARGA Y SUBIR FOTO DEL CAMIÓN -->
         <div id="embarque-finish-modal" class="modal-overlay" style="display: none; z-index: 9999;">
-          <div class="modal-content" style="max-width: 540px; width: 95%;">
+          <div class="modal-content" style="max-width: 540px; width: 95%; max-height: 92vh; overflow-y: auto;">
             <button class="modal-close" onclick="closeEmbarqueFinishModal()">×</button>
             <h3 style="margin-bottom: 0.5rem; color: #15803d; font-size: 1.3rem; display: flex; align-items: center; gap: 8px;">
               ✅ Finalizar Carga y Despachar Camión
             </h3>
             <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">
-              La carga pasará al estado <strong>EN RUTA A DESTINO FINAL</strong> y quedará registrada en <strong>CARGAS PASADAS</strong> con su número de factura, tiempos por hora y fotografía de cómo se va el camión.
+              La carga pasará al estado <strong>EN RUTA A DESTINO FINAL</strong> y quedará registrada en <strong>CARGAS PASADAS</strong> con su <strong>PO</strong>, <strong>Número de Factura</strong>, tiempos por hora y fotografía de cómo se va el camión.
             </p>
             <input type="hidden" id="emb-finish-id" value="" />
 
             <div id="emb-finish-summary-box" style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; margin-bottom: 1rem; font-size: 0.88rem;"></div>
+
+            <div class="form-group" style="margin-bottom: 1rem;">
+              <label style="font-weight: 700; font-size: 0.85rem; color: #15803d;">🧾 Número de Factura (Generada al finalizar) *</label>
+              <input type="text" id="emb-finish-factura" class="form-control" placeholder="Ej. F-10420" style="font-weight: 800; font-size: 1.05rem; border-color: #86efac;" required />
+            </div>
 
             <div class="form-group" style="margin-bottom: 1rem;">
               <label style="font-weight: 700; font-size: 0.85rem; color: #c2410c;">⏱️ Tiempo Total Preparando / Cargando el Camión (Editable si requieres ajustar)</label>
@@ -11704,8 +11731,26 @@
         selectedDate: getTodayLocalIso(),
         items: [],
         finishTempPhotoBase64: '',
-        stopwatchTimerId: null
+        stopwatchTimerId: null,
+        _editOrig: null
       };
+
+      function isEmbarqueSinHora(item) {
+        if (!item) return false;
+        return Boolean(item.sin_hora_programada || !String(item.hora_programada || '').trim());
+      }
+
+      function formatEmbarqueHora(item, compact = false) {
+        if (isEmbarqueSinHora(item)) {
+          return compact ? 'Sin hora' : 'Sin hora programada';
+        }
+        return item.hora_programada;
+      }
+
+      function getEmbarqueSortKey(item) {
+        if (!item) return '';
+        return (item.fecha_programada || '') + ' ' + (isEmbarqueSinHora(item) ? '99:99' : String(item.hora_programada || ''));
+      }
 
       function loadEmbarquesFromLocal() {
         try {
@@ -12042,7 +12087,7 @@
           if (!loadsByDate[f]) loadsByDate[f].push(item);
         });
         Object.keys(loadsByDate).forEach(f => {
-          loadsByDate[f].sort((a, b) => String(a.hora_programada || '').localeCompare(String(b.hora_programada || '')));
+          loadsByDate[f].sort((a, b) => getEmbarqueSortKey(a).localeCompare(getEmbarqueSortKey(b)));
         });
 
         let html = '';
@@ -12066,22 +12111,27 @@
           let loadsHtml = '';
           dayLoads.forEach(ld => {
             const meta = getEmbarqueStateMeta(ld.estado);
-            const hora = ld.hora_programada || '--:--';
+            const sinHora = isEmbarqueSinHora(ld);
+            const hora = formatEmbarqueHora(ld, true);
             const marca = ld.marca || 'Sin Marca';
-            const factura = ld.numero_factura || 'S/F';
+            const po = ld.numero_po || '';
+            const factura = ld.numero_factura || '';
+            const reprogCount = Array.isArray(ld.historial_reprogramaciones) ? ld.historial_reprogramaciones.length : 0;
+            const refText = po ? `📋 PO: ${po}` : (factura ? `🧾 Fact: ${factura}` : '📋 PO: S/PO');
+            const titleText = `${formatEmbarqueHora(ld, false)} | ${marca} | PO: ${po || '-'} | Factura: ${factura || 'Pendiente'} | Estado: ${meta.label}${reprogCount > 0 ? ` | Reprogramada (${reprogCount})` : ''}`;
             loadsHtml += `
               <div onclick="event.stopPropagation(); selectEmbarquesDay('${iso}', true);" 
-                   title="${hora} | ${marca} | Factura: ${factura} | Estado: ${meta.label}"
+                   title="${titleText}"
                    style="padding: 5px 7px; border-radius: 6px; background: ${meta.bg}; color: ${meta.color}; border-left: 4px solid ${meta.color}; font-size: 0.74rem; line-height: 1.25; cursor: pointer; display: flex; flex-direction: column; gap: 2px; box-shadow: 0 1px 2px rgba(0,0,0,0.04);">
-                <div style="display: flex; justify-content: space-between; align-items: center; font-weight: 800;">
-                  <span>🕒 ${hora}</span>
-                  <span>${meta.icon}</span>
+                <div style="display: flex; justify-content: space-between; align-items: center; font-weight: 800; gap: 4px;">
+                  <span style="${sinHora ? 'color:#b45309;' : ''}">${sinHora ? '⏳' : '🕒'} ${hora}</span>
+                  <span>${reprogCount > 0 ? '🔄 ' : ''}${meta.icon}</span>
                 </div>
                 <div style="font-weight: 800; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                   🏷️ ${marca}
                 </div>
                 <div style="font-size: 0.7rem; font-weight: 700; opacity: 0.9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                  🧾 Fact: ${factura}
+                  ${refText}${po && factura ? ` · F:${factura}` : ''}
                 </div>
               </div>
             `;
@@ -12138,11 +12188,7 @@
           if (item.fecha_programada === selDate) return true;
           if (includeOtherActive && item.estado !== 'EN RUTA A DESTINO FINAL') return true;
           return false;
-        }).sort((a, b) => {
-          const dA = (a.fecha_programada || '') + ' ' + (a.hora_programada || '');
-          const dB = (b.fecha_programada || '') + ' ' + (b.hora_programada || '');
-          return dA.localeCompare(dB);
-        });
+        }).sort((a, b) => getEmbarqueSortKey(a).localeCompare(getEmbarqueSortKey(b)));
 
         if (filtered.length === 0) {
           listEl.innerHTML = `
@@ -12197,6 +12243,11 @@
             `;
           });
 
+          const sinHora = isEmbarqueSinHora(item);
+          const horaLabel = formatEmbarqueHora(item, false);
+          const reprogs = Array.isArray(item.historial_reprogramaciones) ? item.historial_reprogramaciones : [];
+          const lastReprog = reprogs.length > 0 ? reprogs[reprogs.length - 1] : null;
+
           html += `
             <div style="border: 1px solid ${meta.border}; border-left: 6px solid ${meta.color}; border-radius: 10px; background: #ffffff; padding: 1.25rem; box-shadow: 0 2px 6px rgba(0,0,0,0.04);">
               <!-- Encabezado de la carga -->
@@ -12208,18 +12259,36 @@
                   <span style="background: #f1f5f9; color: #0f172a; font-weight: 800; font-size: 0.95rem; padding: 5px 12px; border-radius: 6px; border: 1px solid #cbd5e1;">
                     🏷️ Marca: <strong style="color: #0284c7;">${item.marca || '-'}</strong>
                   </span>
-                  <span style="background: #fff7ed; color: #9a3412; font-weight: 800; font-size: 0.95rem; padding: 5px 12px; border-radius: 6px; border: 1px solid #fed7aa;">
-                    🕒 Hora Prog.: <strong>${item.hora_programada || '--:--'}</strong>
+                  <span style="background: ${sinHora ? '#fef3c7' : '#fff7ed'}; color: ${sinHora ? '#92400e' : '#9a3412'}; font-weight: 800; font-size: 0.95rem; padding: 5px 12px; border-radius: 6px; border: 1px solid ${sinHora ? '#fcd34d' : '#fed7aa'};">
+                    ${sinHora ? '⏳' : '🕒'} ${sinHora ? 'Sin hora programada' : `Hora Prog.: <strong>${horaLabel}</strong>`}
                   </span>
-                  <span style="background: #f0fdf4; color: #166534; font-weight: 800; font-size: 0.95rem; padding: 5px 12px; border-radius: 6px; border: 1px solid #bbf7d0;">
-                    🧾 Factura: <strong>${item.numero_factura || 'Pendiente'}</strong>
+                  <span style="background: #eff6ff; color: #1d4ed8; font-weight: 800; font-size: 0.95rem; padding: 5px 12px; border-radius: 6px; border: 1px solid #bfdbfe;">
+                    📋 PO: <strong>${item.numero_po || 'Sin PO'}</strong>
                   </span>
+                  ${item.numero_factura ? `
+                    <span style="background: #f0fdf4; color: #166534; font-weight: 800; font-size: 0.95rem; padding: 5px 12px; border-radius: 6px; border: 1px solid #bbf7d0;">
+                      🧾 Factura: <strong>${item.numero_factura}</strong>
+                    </span>
+                  ` : ''}
+                  ${reprogs.length > 0 ? `
+                    <span style="background: #f5f3ff; color: #6d28d9; font-weight: 800; font-size: 0.82rem; padding: 5px 10px; border-radius: 999px; border: 1px solid #c4b5fd;">
+                      🔄 Reprogramada (${reprogs.length})
+                    </span>
+                  ` : ''}
                   ${item.fecha_programada !== selDate ? `<span style="background:#fef2f2; color:#991b1b; font-size:0.78rem; font-weight:700; padding:4px 8px; border-radius:6px;">📅 Fecha: ${item.fecha_programada}</span>` : ''}
                 </div>
 
                 <div style="display: flex; flex-wrap: wrap; gap: 8px;">
-                  <button type="button" class="btn-secondary" onclick="openEmbarqueFormModal(null, '${item.id}')" style="padding: 6px 12px; font-size: 0.8rem; font-weight: 700;">
-                    ✏️ Editar Carga
+                  ${sinHora ? `
+                    <button type="button" class="btn-secondary" onclick="openEmbarqueFormModal(null, '${item.id}', false)" style="padding: 6px 12px; font-size: 0.8rem; font-weight: 700; background: #fffbeb; color: #b45309; border-color: #fcd34d;">
+                      🕒 Asignar Hora
+                    </button>
+                  ` : ''}
+                  <button type="button" class="btn-secondary" onclick="openEmbarqueFormModal(null, '${item.id}', true)" style="padding: 6px 12px; font-size: 0.8rem; font-weight: 700; background: #f5f3ff; color: #6d28d9; border-color: #c4b5fd;">
+                    🔄 Reprogramar
+                  </button>
+                  <button type="button" class="btn-secondary" onclick="openEmbarqueFormModal(null, '${item.id}', false)" style="padding: 6px 12px; font-size: 0.8rem; font-weight: 700;">
+                    ✏️ Editar
                   </button>
                   <button type="button" class="btn-secondary" onclick="viewEmbarqueDetailModal('${item.id}')" style="padding: 6px 12px; font-size: 0.8rem; font-weight: 700;">
                     👁️ Ficha / Horas
@@ -12229,6 +12298,14 @@
                   </button>
                 </div>
               </div>
+
+              ${lastReprog ? `
+                <div style="margin-bottom: 10px; font-size: 0.82rem; color: #5b21b6; background: #f5f3ff; border: 1px solid #ddd6fe; padding: 8px 12px; border-radius: 6px;">
+                  🔄 <strong>Última Reprogramación:</strong> De <strong>${lastReprog.fecha_anterior || '-'} (${lastReprog.hora_anterior || '-'})</strong> → <strong>${lastReprog.fecha_nueva || '-'} (${lastReprog.hora_nueva || '-'})</strong>
+                  ${lastReprog.motivo ? ` &bull; <em>Motivo: ${lastReprog.motivo}</em>` : ''}
+                  <span style="color: #7c3aed; font-size: 0.76rem;"> (${lastReprog.registrado_por || 'Personal'} el ${lastReprog.fecha_cambio || '-'})</span>
+                </div>
+              ` : ''}
 
               ${item.notas ? `<div style="margin-bottom: 10px; font-size: 0.83rem; color: #475569; background: #f8fafc; padding: 6px 10px; border-radius: 6px;">📝 <strong>Notas / Transporte:</strong> ${item.notas}</div>` : ''}
 
@@ -12283,7 +12360,7 @@
                     `}
                   </div>
                   <div style="font-size: 0.78rem; color: #15803d; font-weight: 700;">
-                    ✅ Guardada en <strong>CARGAS PASADAS</strong> (Factura #${item.numero_factura || '-'})
+                    ✅ Guardada en <strong>CARGAS PASADAS</strong> (PO: ${item.numero_po || '-'} | Factura #${item.numero_factura || 'Pendiente'})
                   </div>
                 </div>
               ` : ''}
@@ -12294,15 +12371,67 @@
         listEl.innerHTML = html;
       }
 
-      function openEmbarqueFormModal(defaultDate = null, editId = null) {
+      function toggleEmbarqueSinHora(checked) {
+        const horaInput = document.getElementById('emb-form-hora');
+        if (!horaInput) return;
+        if (checked) {
+          horaInput.value = '';
+          horaInput.disabled = true;
+          horaInput.required = false;
+          horaInput.style.opacity = '0.5';
+          horaInput.style.background = '#f1f5f9';
+        } else {
+          horaInput.disabled = false;
+          horaInput.required = true;
+          horaInput.style.opacity = '1';
+          horaInput.style.background = '';
+          if (!horaInput.value) {
+            const now = new Date();
+            horaInput.value = now.toTimeString().split(' ')[0].substring(0, 5);
+          }
+        }
+      }
+
+      function toggleEmbarqueReprogMotivo(checked) {
+        const wrap = document.getElementById('emb-form-reprog-motivo-wrap');
+        if (wrap) wrap.style.display = checked ? 'block' : 'none';
+      }
+
+      function checkEmbarqueReprogAuto() {
+        const orig = embarquesState._editOrig;
+        if (!orig) return;
+        const fechaVal = document.getElementById('emb-form-fecha')?.value || '';
+        const sinHoraChk = Boolean(document.getElementById('emb-form-sin-hora')?.checked);
+        const horaVal = sinHoraChk ? '' : (document.getElementById('emb-form-hora')?.value || '');
+        const chkReprog = document.getElementById('emb-form-es-reprogramacion');
+        if (!chkReprog) return;
+
+        const fechaChanged = fechaVal !== orig.fecha_programada;
+        const hadScheduledHour = !orig.sin_hora_programada && Boolean(orig.hora_programada);
+        const horaChangedFromScheduled = hadScheduledHour && (sinHoraChk !== orig.sin_hora_programada || horaVal !== orig.hora_programada);
+
+        if (fechaChanged || horaChangedFromScheduled) {
+          chkReprog.checked = true;
+          toggleEmbarqueReprogMotivo(true);
+        }
+      }
+
+      function openEmbarqueFormModal(defaultDate = null, editId = null, forceReprogMode = false) {
         const modal = document.getElementById('embarque-form-modal');
         const title = document.getElementById('embarque-form-modal-title');
         const idInput = document.getElementById('emb-form-id');
         const fechaInput = document.getElementById('emb-form-fecha');
         const horaInput = document.getElementById('emb-form-hora');
+        const sinHoraInput = document.getElementById('emb-form-sin-hora');
         const marcaSel = document.getElementById('emb-form-marca-select');
         const marcaOtro = document.getElementById('emb-form-marca-otro');
-        const facturaInput = document.getElementById('emb-form-factura');
+        const poInput = document.getElementById('emb-form-po');
+        const facturaEditWrap = document.getElementById('emb-form-factura-edit-wrap');
+        const facturaEditInput = document.getElementById('emb-form-factura-edit');
+        const reprogBox = document.getElementById('emb-form-reprog-box');
+        const reprogChk = document.getElementById('emb-form-es-reprogramacion');
+        const reprogPrevInfo = document.getElementById('emb-form-reprog-prev-info');
+        const reprogMotivo = document.getElementById('emb-form-reprog-motivo');
         const estadoSel = document.getElementById('emb-form-estado');
         const notasInput = document.getElementById('emb-form-notas');
 
@@ -12311,13 +12440,47 @@
         if (editId) {
           const item = embarquesState.items.find(x => String(x.id) === String(editId));
           if (!item) return;
-          if (title) title.innerHTML = '✏️ Editar Carga Programada';
+
+          const itemSinHora = isEmbarqueSinHora(item);
+          embarquesState._editOrig = {
+            fecha_programada: item.fecha_programada || '',
+            hora_programada: item.hora_programada || '',
+            sin_hora_programada: itemSinHora
+          };
+
+          if (title) title.innerHTML = forceReprogMode ? '🔄 Reprogramar Carga de Embarque' : '✏️ Editar Carga Programada';
           idInput.value = item.id;
           fechaInput.value = item.fecha_programada || embarquesState.selectedDate || getTodayLocalIso();
-          horaInput.value = item.hora_programada || '09:00';
-          facturaInput.value = item.numero_factura || '';
+          if (sinHoraInput) sinHoraInput.checked = itemSinHora;
+          toggleEmbarqueSinHora(itemSinHora);
+          if (!itemSinHora) {
+            horaInput.value = item.hora_programada || '09:00';
+          }
+          if (poInput) poInput.value = item.numero_po || '';
           estadoSel.value = item.estado || 'PROGRAMADA';
           notasInput.value = item.notas || '';
+
+          // Mostrar campo de factura solo si ya tiene factura o ya está finalizada
+          if (facturaEditWrap && facturaEditInput) {
+            if (item.numero_factura || item.estado === 'EN RUTA A DESTINO FINAL') {
+              facturaEditWrap.style.display = 'flex';
+              facturaEditInput.value = item.numero_factura || '';
+            } else {
+              facturaEditWrap.style.display = 'none';
+              facturaEditInput.value = '';
+            }
+          }
+
+          // Mostrar panel de reprogramación
+          if (reprogBox) {
+            reprogBox.style.display = 'block';
+            if (reprogPrevInfo) {
+              reprogPrevInfo.textContent = `Programación actual: ${item.fecha_programada || '-'} (${formatEmbarqueHora(item, false)})`;
+            }
+            if (reprogChk) reprogChk.checked = Boolean(forceReprogMode);
+            if (reprogMotivo) reprogMotivo.value = '';
+            toggleEmbarqueReprogMotivo(Boolean(forceReprogMode));
+          }
 
           const existingOpts = Array.from(marcaSel.options).map(o => o.value);
           if (existingOpts.includes(item.marca)) {
@@ -12334,25 +12497,38 @@
             marcaOtro.value = '';
           }
         } else {
+          embarquesState._editOrig = null;
           if (title) title.innerHTML = '🚚 Programar Nueva Carga de Embarque';
           idInput.value = '';
           fechaInput.value = defaultDate || embarquesState.selectedDate || getTodayLocalIso();
+          if (sinHoraInput) sinHoraInput.checked = false;
+          toggleEmbarqueSinHora(false);
           const now = new Date();
           horaInput.value = now.toTimeString().split(' ')[0].substring(0, 5);
           marcaSel.value = '';
           marcaOtro.style.display = 'none';
           marcaOtro.value = '';
-          facturaInput.value = '';
+          if (poInput) poInput.value = '';
+          if (facturaEditWrap) facturaEditWrap.style.display = 'none';
+          if (facturaEditInput) facturaEditInput.value = '';
+          if (reprogBox) reprogBox.style.display = 'none';
+          if (reprogChk) reprogChk.checked = false;
+          if (reprogMotivo) reprogMotivo.value = '';
+          toggleEmbarqueReprogMotivo(false);
           estadoSel.value = 'PROGRAMADA';
           notasInput.value = '';
         }
 
         modal.style.display = 'flex';
+        if (forceReprogMode && fechaInput) {
+          setTimeout(() => fechaInput.focus(), 50);
+        }
       }
 
       function closeEmbarqueFormModal() {
         const modal = document.getElementById('embarque-form-modal');
         if (modal) modal.style.display = 'none';
+        embarquesState._editOrig = null;
       }
 
       function toggleEmbarqueMarcaOtro() {
@@ -12371,10 +12547,14 @@
         event.preventDefault();
         const idVal = document.getElementById('emb-form-id').value.trim();
         const fecha = document.getElementById('emb-form-fecha').value;
-        const hora = document.getElementById('emb-form-hora').value;
+        const sinHora = Boolean(document.getElementById('emb-form-sin-hora')?.checked);
+        const hora = sinHora ? '' : document.getElementById('emb-form-hora').value;
         const marcaSel = document.getElementById('emb-form-marca-select').value;
         const marcaOtro = document.getElementById('emb-form-marca-otro').value.trim();
-        const factura = document.getElementById('emb-form-factura').value.trim();
+        const poVal = (document.getElementById('emb-form-po')?.value || '').trim();
+        const facturaEditVal = (document.getElementById('emb-form-factura-edit')?.value || '').trim();
+        const esReprog = Boolean(document.getElementById('emb-form-es-reprogramacion')?.checked);
+        const reprogMotivo = (document.getElementById('emb-form-reprog-motivo')?.value || '').trim();
         const nuevoEstado = document.getElementById('emb-form-estado').value;
         const notas = document.getElementById('emb-form-notas').value.trim();
 
@@ -12383,17 +12563,56 @@
           showToast('Por favor selecciona o escribe la marca.', 'warning');
           return;
         }
+        if (!poVal) {
+          showToast('Por favor ingresa el número de PO.', 'warning');
+          return;
+        }
+        if (!sinHora && !hora) {
+          showToast('Por favor ingresa una hora o marca "Sin hora programada".', 'warning');
+          return;
+        }
 
         const nowTime = getNowTimeHHMMSS();
         let item = idVal ? embarquesState.items.find(x => String(x.id) === String(idVal)) : null;
+        let wasReprogrammed = false;
 
         if (item) {
           item = { ...item };
           const prevEstado = item.estado;
+          const prevFecha = item.fecha_programada || '';
+          const prevHoraLabel = formatEmbarqueHora(item, false);
+          const newHoraLabel = sinHora ? 'Sin hora programada' : hora;
+
+          if (esReprog) {
+            if (!Array.isArray(item.historial_reprogramaciones)) item.historial_reprogramaciones = [];
+            item.historial_reprogramaciones.push({
+              fecha_anterior: prevFecha,
+              hora_anterior: prevHoraLabel,
+              fecha_nueva: fecha,
+              hora_nueva: newHoraLabel,
+              motivo: reprogMotivo || 'Reprogramación de carga',
+              registrado_por: state.usuarioActual || 'Personal',
+              fecha_cambio: getTodayLocalIso() + ' ' + nowTime
+            });
+            item.reprogramada = true;
+            wasReprogrammed = true;
+            if (!Array.isArray(item.historial_estados)) item.historial_estados = [];
+            item.historial_estados.push({
+              estado: `REPROGRAMADA (${prevFecha} ${prevHoraLabel} → ${fecha} ${newHoraLabel})`,
+              hora: nowTime,
+              fecha_iso: getTodayLocalIso(),
+              usuario: state.usuarioActual || 'Personal'
+            });
+          }
+
           item.fecha_programada = fecha;
           item.hora_programada = hora;
+          item.sin_hora_programada = sinHora;
           item.marca = marcaFinal;
-          item.numero_factura = factura;
+          item.numero_po = poVal;
+          if (facturaEditVal || item.estado === 'EN RUTA A DESTINO FINAL') {
+            item.numero_factura = facturaEditVal;
+          }
           item.notas = notas;
           item.editado_por = state.usuarioActual || 'Personal';
 
@@ -12405,10 +12624,14 @@
             id: 'emb_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
             fecha_programada: fecha,
             hora_programada: hora,
+            sin_hora_programada: sinHora,
             marca: marcaFinal,
-            numero_factura: factura,
+            numero_po: poVal,
+            numero_factura: '',
             notas: notas,
             estado: 'PROGRAMADA',
+            reprogramada: false,
+            historial_reprogramaciones: [],
             tiempos_estados: {},
             historial_estados: [],
             cargando_inicio_ts: null,
@@ -12434,7 +12657,7 @@
 
         closeEmbarqueFormModal();
         await persistEmbarqueItem(item);
-        showToast('✅ Carga guardada en el calendario de embarques.', 'success');
+        showToast(wasReprogrammed ? '🔄 Carga reprogramada y cambio registrado en el historial.' : '✅ Carga guardada en el calendario de embarques.', 'success');
       }
 
       function applyEmbarqueStateTransition(item, targetState, timeStr) {
@@ -12507,11 +12730,13 @@
         const modal = document.getElementById('embarque-finish-modal');
         const idInput = document.getElementById('emb-finish-id');
         const summaryBox = document.getElementById('emb-finish-summary-box');
+        const facturaInput = document.getElementById('emb-finish-factura');
         const tiempoInput = document.getElementById('emb-finish-tiempo-texto');
         const previewWrap = document.getElementById('emb-finish-photo-preview-wrap');
         const previewImg = document.getElementById('emb-finish-photo-preview');
 
         idInput.value = item.id;
+        if (facturaInput) facturaInput.value = item.numero_factura || '';
         const elapsedMs = getEmbarqueElapsedCargandoMs(item);
         const calcTexto = elapsedMs > 0 ? formatDurationHuman(elapsedMs) : (item.tiempo_carga_texto || '00m 00s');
         tiempoInput.value = calcTexto;
@@ -12527,14 +12752,17 @@
 
         summaryBox.innerHTML = `
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-            <div><span style="color:#64748b;">🧾 No. Factura:</span> <strong>${item.numero_factura || '-'}</strong></div>
+            <div><span style="color:#64748b;">📋 PO:</span> <strong>${item.numero_po || '-'}</strong></div>
             <div><span style="color:#64748b;">🏷️ Marca:</span> <strong style="color:#0284c7;">${item.marca || '-'}</strong></div>
             <div><span style="color:#64748b;">📅 Fecha Prog.:</span> <strong>${item.fecha_programada || '-'}</strong></div>
-            <div><span style="color:#64748b;">🕒 Hora Prog.:</span> <strong>${item.hora_programada || '-'}</strong></div>
+            <div><span style="color:#64748b;">🕒 Hora Prog.:</span> <strong>${formatEmbarqueHora(item, false)}</strong></div>
           </div>
         `;
 
         if (modal) modal.style.display = 'flex';
+        if (facturaInput && !facturaInput.value) {
+          setTimeout(() => facturaInput.focus(), 50);
+        }
       }
 
       function closeEmbarqueFinishModal() {
@@ -12583,12 +12811,20 @@
         const item = embarquesState.items.find(x => String(x.id) === String(id));
         if (!item) return;
 
+        const facturaVal = (document.getElementById('emb-finish-factura')?.value || '').trim();
+        if (!facturaVal) {
+          showToast('🧾 Por favor ingresa el número de factura para finalizar la carga.', 'warning');
+          document.getElementById('emb-finish-factura')?.focus();
+          return;
+        }
+
         if (!embarquesState.finishTempPhotoBase64) {
           showToast('📸 Por favor sube o toma la fotografía de cómo se va el camión para finalizar la carga.', 'warning');
           return;
         }
 
         const copy = { ...item };
+        copy.numero_factura = facturaVal;
         const nowTime = getNowTimeHHMMSS();
         const elapsedMs = getEmbarqueElapsedCargandoMs(copy);
         if (elapsedMs > 0) {
@@ -12608,7 +12844,7 @@
 
         closeEmbarqueFinishModal();
         await persistEmbarqueItem(copy);
-        showToast(`✅ Carga finalizada (Factura #${copy.numero_factura}) y archivada en CARGAS PASADAS.`, 'success');
+        showToast(`✅ Carga finalizada (PO: ${copy.numero_po || '-'} | Factura #${copy.numero_factura}) y archivada en CARGAS PASADAS.`, 'success');
       }
 
       function clearEmbarquesPasadasFilters() {
@@ -12672,7 +12908,8 @@
 
           if (qFactura) {
             const fac = String(item.numero_factura || '').toLowerCase();
-            if (!fac.includes(qFactura)) return false;
+            const po = String(item.numero_po || '').toLowerCase();
+            if (!fac.includes(qFactura) && !po.includes(qFactura)) return false;
           }
           if (fMarca) {
             if (String(item.marca || '').toLowerCase() !== fMarca) return false;
@@ -12725,28 +12962,45 @@
             `;
           });
 
+          const reprogs = Array.isArray(item.historial_reprogramaciones) ? item.historial_reprogramaciones : [];
+          const lastReprog = reprogs.length > 0 ? reprogs[reprogs.length - 1] : null;
+
           html += `
             <div class="card" style="padding: 1.25rem; border-left: 6px solid ${meta.color};">
               <div style="display: grid; grid-template-columns: 1fr auto; gap: 1.25rem; align-items: start;">
                 <div>
-                  <!-- Cabecera con Factura, Marca, Fecha y Tiempo de Carga -->
+                  <!-- Cabecera con Factura, PO, Marca, Fecha y Tiempo de Carga -->
                   <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px;">
                     <span style="background: #0f172a; color: #ffffff; font-weight: 900; font-size: 1rem; padding: 6px 14px; border-radius: 6px;">
-                      🧾 Factura #${item.numero_factura || 'S/F'}
+                      🧾 Factura #${item.numero_factura || 'Pendiente'}
+                    </span>
+                    <span style="background: #eff6ff; color: #1d4ed8; font-weight: 800; font-size: 0.95rem; padding: 6px 12px; border-radius: 6px; border: 1px solid #bfdbfe;">
+                      📋 PO: ${item.numero_po || '-'}
                     </span>
                     <span style="background: #e0f2fe; color: #0369a1; font-weight: 800; font-size: 0.95rem; padding: 6px 12px; border-radius: 6px; border: 1px solid #bae6fd;">
                       🏷️ ${item.marca || '-'}
                     </span>
                     <span style="background: #f1f5f9; color: #334155; font-weight: 700; font-size: 0.88rem; padding: 6px 12px; border-radius: 6px;">
-                      📅 ${item.fecha_programada || '-'} &bull; 🕒 Prog: ${item.hora_programada || '--:--'}
+                      📅 ${item.fecha_programada || '-'} &bull; 🕒 Prog: ${formatEmbarqueHora(item, true)}
                     </span>
                     <span style="background: #ffedd5; color: #c2410c; font-weight: 800; font-size: 0.92rem; padding: 6px 12px; border-radius: 6px; border: 1px solid #fdba74;">
                       ⏱️ Tiempo de Carga: <strong>${tiempoCargaStr}</strong>
                     </span>
+                    ${reprogs.length > 0 ? `
+                      <span style="background: #f5f3ff; color: #6d28d9; font-weight: 800; font-size: 0.78rem; padding: 4px 10px; border-radius: 999px; border: 1px solid #c4b5fd;">
+                        🔄 Reprogramada (${reprogs.length})
+                      </span>
+                    ` : ''}
                     <span style="background: ${meta.bg}; color: ${meta.color}; font-weight: 800; font-size: 0.78rem; padding: 4px 10px; border-radius: 999px;">
                       ${meta.icon} ${meta.label}
                     </span>
                   </div>
+
+                  ${lastReprog ? `
+                    <div style="margin-bottom: 10px; font-size: 0.8rem; color: #5b21b6; background: #f5f3ff; border: 1px solid #ddd6fe; padding: 7px 10px; border-radius: 6px;">
+                      🔄 <strong>Reprogramada:</strong> De ${lastReprog.fecha_anterior || '-'} (${lastReprog.hora_anterior || '-'}) → ${lastReprog.fecha_nueva || '-'} (${lastReprog.hora_nueva || '-'})${lastReprog.motivo ? ` &bull; <em>${lastReprog.motivo}</em>` : ''}
+                    </div>
+                  ` : ''}
 
                   <!-- Avance por Horas de cada Estado -->
                   <div style="font-size: 0.76rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; margin-bottom: 6px;">
@@ -12762,11 +13016,11 @@
                     <button type="button" class="btn-secondary" onclick="viewEmbarqueDetailModal('${item.id}')" style="padding: 6px 12px; font-size: 0.8rem; font-weight: 700;">
                       👁️ Ver Ficha Completa
                     </button>
-                    <button type="button" class="btn-secondary" onclick="openEmbarqueFormModal(null, '${item.id}')" style="padding: 6px 12px; font-size: 0.8rem; font-weight: 700;">
+                    <button type="button" class="btn-secondary" onclick="openEmbarqueFormModal(null, '${item.id}', false)" style="padding: 6px 12px; font-size: 0.8rem; font-weight: 700;">
                       ✏️ Editar Datos
                     </button>
                     <button type="button" class="btn-secondary" onclick="openEmbarqueFinishModal('${item.id}')" style="padding: 6px 12px; font-size: 0.8rem; font-weight: 700; color: #0284c7;">
-                      📷 ${item.foto_camion_url ? 'Cambiar Foto / Tiempo' : 'Subir Foto del Camión'}
+                      📷 ${item.foto_camion_url ? 'Editar Factura / Foto / Tiempo' : 'Subir Foto y Factura'}
                     </button>
                   </div>
                 </div>
@@ -12828,13 +13082,41 @@
           `;
         });
 
+        const reprogs = Array.isArray(item.historial_reprogramaciones) ? item.historial_reprogramaciones : [];
+        let reprogsHtml = '';
+        if (reprogs.length > 0) {
+          reprogsHtml = `
+            <h4 style="margin: 0 0 8px 0; font-size: 0.95rem; color: #6d28d9;">🔄 Historial de Reprogramaciones (${reprogs.length})</h4>
+            <table style="width: 100%; border-collapse: collapse; border: 1px solid #c4b5fd; border-radius: 8px; overflow: hidden; margin-bottom: 18px; font-size: 0.84rem;">
+              <thead>
+                <tr style="background: #f5f3ff; text-align: left; color: #5b21b6;">
+                  <th style="padding: 8px 10px; border-bottom: 1px solid #c4b5fd;">Programación Anterior</th>
+                  <th style="padding: 8px 10px; border-bottom: 1px solid #c4b5fd;">Nueva Programación</th>
+                  <th style="padding: 8px 10px; border-bottom: 1px solid #c4b5fd;">Motivo</th>
+                  <th style="padding: 8px 10px; border-bottom: 1px solid #c4b5fd;">Registró</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${reprogs.map(rp => `
+                  <tr style="border-bottom: 1px solid #ede9fe; background: #ffffff;">
+                    <td style="padding: 8px 10px; color: #64748b;">${rp.fecha_anterior || '-'} (${rp.hora_anterior || '-'})</td>
+                    <td style="padding: 8px 10px; font-weight: 800; color: #5b21b6;">${rp.fecha_nueva || '-'} (${rp.hora_nueva || '-'})</td>
+                    <td style="padding: 8px 10px;">${rp.motivo || '-'}</td>
+                    <td style="padding: 8px 10px; font-size: 0.78rem; color: #475569;">${rp.registrado_por || 'Personal'}<br/><span style="color:#94a3b8;">${rp.fecha_cambio || ''}</span></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          `;
+        }
+
         body.innerHTML = `
           <div style="padding: 6px 0;">
             <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 2px solid #e2e8f0; padding-bottom: 12px; margin-bottom: 15px;">
               <div>
                 <span style="font-size: 0.78rem; font-weight: 800; color: #ea580c; text-transform: uppercase;">Expediente de Embarque</span>
-                <h2 style="margin: 2px 0 0 0; font-size: 1.45rem; color: #0f172a;">
-                  🧾 Factura #${item.numero_factura || 'S/F'} — ${item.marca || '-'}
+                <h2 style="margin: 2px 0 0 0; font-size: 1.38rem; color: #0f172a;">
+                  📋 PO: ${item.numero_po || '-'} &bull; 🧾 Factura #${item.numero_factura || 'Pendiente'} — ${item.marca || '-'}
                 </h2>
               </div>
               <span style="background: ${meta.bg}; color: ${meta.color}; border: 1px solid ${meta.border}; font-weight: 800; font-size: 0.85rem; padding: 6px 14px; border-radius: 999px;">
@@ -12842,18 +13124,22 @@
               </span>
             </div>
 
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; background: #f8fafc; padding: 14px; border-radius: 8px; border: 1px solid #cbd5e1; margin-bottom: 16px;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; background: #f8fafc; padding: 14px; border-radius: 8px; border: 1px solid #cbd5e1; margin-bottom: 16px;">
               <div>
                 <span style="font-size: 0.75rem; color: #64748b; display: block;">🏷️ Marca</span>
                 <strong style="font-size: 1rem; color: #0284c7;">${item.marca || '-'}</strong>
               </div>
               <div>
+                <span style="font-size: 0.75rem; color: #64748b; display: block;">📋 Número de PO</span>
+                <strong style="font-size: 1rem; color: #1d4ed8;">${item.numero_po || '-'}</strong>
+              </div>
+              <div>
                 <span style="font-size: 0.75rem; color: #64748b; display: block;">🧾 Número de Factura</span>
-                <strong style="font-size: 1rem;">${item.numero_factura || '-'}</strong>
+                <strong style="font-size: 1rem; color: #15803d;">${item.numero_factura || 'Pendiente'}</strong>
               </div>
               <div>
                 <span style="font-size: 0.75rem; color: #64748b; display: block;">📅 Fecha y Hora Programada</span>
-                <strong style="font-size: 1rem;">${item.fecha_programada || '-'} a las ${item.hora_programada || '--:--'}</strong>
+                <strong style="font-size: 1rem;">${item.fecha_programada || '-'} (${formatEmbarqueHora(item, false)})</strong>
               </div>
               <div>
                 <span style="font-size: 0.75rem; color: #c2410c; font-weight: 700; display: block;">⏱️ Tiempo Total de Carga</span>
@@ -12862,6 +13148,8 @@
             </div>
 
             ${item.notas ? `<div style="margin-bottom: 16px; padding: 10px 12px; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 6px; font-size: 0.88rem;">📝 <strong>Notas / Transporte:</strong> ${item.notas}</div>` : ''}
+
+            ${reprogsHtml}
 
             <h4 style="margin: 0 0 8px 0; font-size: 0.95rem; color: #0f172a;">🕒 Avance por Horas en cada Estado</h4>
             <table style="width: 100%; border-collapse: collapse; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; margin-bottom: 18px; font-size: 0.9rem;">
@@ -12889,7 +13177,10 @@
             `}
 
             <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px;">
-              <button type="button" class="btn-secondary" onclick="document.getElementById('embarque-detail-modal').style.display='none'; openEmbarqueFormModal(null, '${item.id}');">
+              <button type="button" class="btn-secondary" onclick="document.getElementById('embarque-detail-modal').style.display='none'; openEmbarqueFormModal(null, '${item.id}', true);" style="background: #f5f3ff; color: #6d28d9; border-color: #c4b5fd;">
+                🔄 Reprogramar
+              </button>
+              <button type="button" class="btn-secondary" onclick="document.getElementById('embarque-detail-modal').style.display='none'; openEmbarqueFormModal(null, '${item.id}', false);">
                 ✏️ Editar Carga
               </button>
               <button type="button" class="btn-primary" onclick="document.getElementById('embarque-detail-modal').style.display='none'">
@@ -13492,7 +13783,7 @@
           loadsByDate[f].push(ld);
         });
         Object.keys(loadsByDate).forEach(f => {
-          loadsByDate[f].sort((a, b) => String(a.hora_programada || '').localeCompare(String(b.hora_programada || '')));
+          loadsByDate[f].sort((a, b) => getEmbarqueSortKey(a).localeCompare(getEmbarqueSortKey(b)));
         });
 
         const todayIso = getTodayLocalIso();
@@ -13513,9 +13804,12 @@
 
           const itemsHtml = list.map(ld => {
             const m = getObsCleanStateMeta(ld.estado);
+            const horaTxt = formatEmbarqueHora(ld, true);
+            const refTxt = ld.numero_po ? `PO:${ld.numero_po}` : (ld.numero_factura ? `F:${ld.numero_factura}` : 'PO:-');
+            const reprogTag = (Array.isArray(ld.historial_reprogramaciones) && ld.historial_reprogramaciones.length > 0) ? ' [Reprog]' : '';
             return `
               <div style="padding: 3px 6px; border-radius: 4px; background: ${m.bg}; color: ${m.color}; border-left: 3px solid ${m.color}; font-size: 0.68rem; font-weight: 800; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                ${ld.hora_programada || '--:--'} | ${ld.marca || '-'} | F:${ld.numero_factura || '-'}
+                ${horaTxt} | ${ld.marca || '-'} | ${refTxt}${reprogTag}
               </div>
             `;
           }).join('');

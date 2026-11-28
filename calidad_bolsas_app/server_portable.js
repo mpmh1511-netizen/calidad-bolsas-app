@@ -874,11 +874,18 @@ const server = http.createServer(async (req, res) => {
           return;
         }
         mapped = list.map(item => {
-          if (item.datos) return item.datos;
-          if (item.tipo_bolsa && typeof item.tipo_bolsa === 'string' && item.tipo_bolsa.startsWith('{')) {
-            try { return JSON.parse(item.tipo_bolsa); } catch (_) {}
+          if (!item) return null;
+          let d = null;
+          if (item.datos) {
+            d = typeof item.datos === 'string' ? JSON.parse(item.datos) : item.datos;
+          } else if (item.tipo_bolsa) {
+            if (typeof item.tipo_bolsa === 'string' && item.tipo_bolsa.startsWith('{')) {
+              try { d = JSON.parse(item.tipo_bolsa); } catch (_) { d = null; }
+            } else if (typeof item.tipo_bolsa === 'object') {
+              d = item.tipo_bolsa;
+            }
           }
-          return item;
+          return d && typeof d === 'object' ? { ...item, ...d, id: d.id || item.id } : item;
         }).filter(Boolean);
         setCached('embarques', mapped);
       }
@@ -893,7 +900,7 @@ const server = http.createServer(async (req, res) => {
           id,
           maquina: '__EMBARQUE__',
           tipo_bolsa: JSON.stringify(payload),
-          cantidad: String(payload.numero_factura || '1'),
+          cantidad: String(payload.numero_factura || payload.numero_po || '1'),
           operador: payload.registrado_por || payload.usuario || '',
           fecha: payload.fecha_programada || new Date().toISOString().split('T')[0]
         };
