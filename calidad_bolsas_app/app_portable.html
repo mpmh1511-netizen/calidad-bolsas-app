@@ -2454,13 +2454,32 @@
               <div class="form-group">
                 <label>Resultado de Inspección</label>
                 <div class="result-selector">
-                  <div id="res-aprobado" class="result-card aprobado active" onclick="setResult('Aprobado')">Aprobado ✅</div>
-                  <div id="res-rechazado" class="result-card rechazado" onclick="setResult('Rechazado')">Rechazado ❌</div>
+                  <div id="res-aprobado" class="result-card aprobado active" onclick="setResult('Aprobado', true)">Aprobado ✅</div>
+                  <div id="res-rechazado" class="result-card rechazado" onclick="setResult('Rechazado', true)">Rechazado ❌</div>
                 </div>
               </div>
               <div class="form-group">
                 <label>Observaciones Generales</label>
                 <textarea id="insp-obs" rows="3" class="form-control" placeholder="Anotar detalles adicionales..."></textarea>
+              </div>
+            </div>
+
+            <!-- Panel de No Conformidad (aparece inmediatamente al marcar Rechazado) -->
+            <div id="defect-panel" class="defect-panel" style="display: none; margin-top: 1.25rem;">
+              <h3 style="color: var(--color-danger); font-size: 1.05rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 6px;">
+                ⚠️ Reportar No Conformidad: ¿Qué pasó y cómo se corrigió?
+              </h3>
+              <div class="form-grid" style="grid-template-columns: 1fr;">
+                <div style="display: flex; flex-direction: column; gap: 1rem;">
+                  <div class="form-group">
+                    <label style="color: #b91c1c; font-weight: 800;">¿Qué pasó? (Motivo / Defecto detectado) *</label>
+                    <textarea id="defect-desc" rows="3" class="form-control" placeholder="Escribe exactamente qué pasó o qué falla se detectó..."></textarea>
+                  </div>
+                  <div class="form-group">
+                    <label style="color: #15803d; font-weight: 800;">¿Cómo se corrigió? (Acción correctiva realizada) *</label>
+                    <textarea id="defect-accion" rows="3" class="form-control" placeholder="Escribe cómo se corrigió el problema o qué ajuste se hizo..."></textarea>
+                  </div>
+                </div>
               </div>
             </div>
             
@@ -2471,26 +2490,6 @@
                 <span style="font-weight:600; font-size:0.8rem; margin-top:5px; color: var(--text-muted);">Capturar Foto Obligatoria</span>
                 <img id="photo-preview-img" src="" class="photo-preview" style="display: none;" />
                 <input type="file" id="defect-file" accept="image/*" capture="environment" style="display: none;" onchange="handlePhotoUpload(event)" />
-              </div>
-            </div>
-
-            <!-- Panel de No Conformidad -->
-            <div id="defect-panel" class="defect-panel" style="display: none;">
-              <h3 style="color: var(--color-danger); font-size: 1.05rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 6px;">
-                ⚠️ Reportar Defecto y Acción Correctiva
-              </h3>
-              <div class="form-grid" style="grid-template-columns: 1fr;">
-                <div style="display: flex; flex-direction: column; gap: 1rem;">
-                  <div class="form-group">
-                    <label>Descripción del Defecto</label>
-                    <textarea id="defect-desc" rows="3" class="form-control" placeholder="Especifica qué falló..."></textarea>
-                  </div>
-                  <div class="form-group">
-                    <label>Acción Correctiva Implementada</label>
-                    <textarea id="defect-accion" rows="3" class="form-control" placeholder="Qué medidas se tomaron..."></textarea>
-                  </div>
-                </div>
-
               </div>
             </div>
 
@@ -5450,6 +5449,53 @@
         wrapper.innerHTML = svgHtml;
       }
 
+      function formatInconformidadTexto(i) {
+        if (!i) return 'No conformidad detectada';
+        const customDesc = String(i.descripcion_defecto || '').trim();
+        const obsDesc = String(i.observaciones || '').trim();
+        const hasMedidas = (i.medida_ancho !== null && i.medida_ancho !== undefined && i.medida_ancho !== '') ||
+                           (i.medida_largo !== null && i.medida_largo !== undefined && i.medida_largo !== '') ||
+                           (i.medida_fuelle !== null && i.medida_fuelle !== undefined && i.medida_fuelle !== '');
+
+        // Si el inspector escribió qué pasó, respetar su texto como motivo principal
+        if (customDesc) {
+          if (i.medidas_dentro_parametro === 0 && hasMedidas && !customDesc.toLowerCase().includes('medida')) {
+            const u = i.medidas_unidad === 'cm' ? 'cm' : 'in';
+            return `${customDesc} (Medidas: A: ${i.medida_ancho||'-'}${u}, L: ${i.medida_largo||'-'}${u}, F: ${i.medida_fuelle||'-'}${u})`;
+          }
+          return customDesc;
+        }
+
+        // Si no escribió descripción manual, construir según los parámetros que realmente fallaron
+        const motivos = [];
+        if (i.impresion_correcta === 0) motivos.push('Fallo en Impresión/Tinta');
+        if (i.registro_correcto === 0) motivos.push('Fallo en Registro');
+        if (i.medidas_dentro_parametro === 0 && hasMedidas) {
+          const u = i.medidas_unidad === 'cm' ? 'cm' : 'in';
+          motivos.push(`Medidas Fuera de Rango [A: ${i.medida_ancho||'-'}${u}, L: ${i.medida_largo||'-'}${u}, F: ${i.medida_fuelle||'-'}${u}]`);
+        }
+        if (i.pegado_disco === 0) motivos.push('Fallo en Pegado de Disco');
+        if (i.pegado_fondo === 0) motivos.push('Fallo en Pegado de Fondo');
+        if (i.sin_rebabas_pegamento === 0) motivos.push('Rebabas de Pegamento');
+        if (i.sin_ruptura_papel === 0) motivos.push('Ruptura de Papel');
+        if (i.pegamento_lineal === 0) motivos.push('Fallo en Pegamento Lineal');
+        if (i.defecto_impresion === 1) motivos.push('Defecto de Impresión');
+        if (i.pegamiento_suficiente_asa === 0) motivos.push('Pegamento Insuficiente en Asa');
+        if (i.pegamiento_suficiente_parche === 0 || i.pegado_correcto_parche === 0) motivos.push('Fallo en Pegado de Parche');
+        if (i.posicion_asa_correcta === 0) motivos.push('Posición de Asa Incorrecta');
+        if (i.aplicacion_hot_melt_correcta === 0 || i.hotmelt_suficiente === 0) motivos.push('Fallo en Hot Melt');
+        if (i.posicion_parche_correcta === 0) motivos.push('Posición de Parche Incorrecta');
+        if (i.integridad_bolsa === 0) motivos.push('Fallo en Integridad de Bolsa');
+        if (i.pva_suficiente === 0) motivos.push('PVA Insuficiente');
+        if (i.pegado_correcto === 0) motivos.push('Fallo en Pegado');
+        if (i.carga_resultado === 'Falla') motivos.push('Falla en Resistencia de Asas');
+
+        if (motivos.length > 0) {
+          return obsDesc ? `${motivos.join(', ')}. ${obsDesc}` : motivos.join(', ');
+        }
+        return obsDesc || 'No conformidad detectada';
+      }
+
       function renderInconformidadesTable(inspections) {
         const tbody = document.getElementById('table-inconformidades-body');
         if (!tbody) return;
@@ -5460,7 +5506,7 @@
           (i.descripcion_defecto && i.descripcion_defecto.trim() !== '') ||
           i.impresion_correcta === 0 ||
           i.registro_correcto === 0 ||
-          i.medidas_dentro_parametro === 0
+          (i.medidas_dentro_parametro === 0 && (i.medida_ancho || i.medida_largo || i.medida_fuelle))
         );
 
         if (defectsList.length === 0) {
@@ -5470,14 +5516,7 @@
 
         let html = '';
         defectsList.forEach(i => {
-          let defectoTexto = i.descripcion_defecto || i.observaciones || 'No conformidad detectada';
-          if (i.impresion_correcta === 0) defectoTexto = 'Fallo en Impresión/Tinta. ' + defectoTexto;
-          if (i.registro_correcto === 0) defectoTexto = 'Fallo en Registro. ' + defectoTexto;
-          if (i.medidas_dentro_parametro === 0) {
-            const u = i.medidas_unidad === 'cm' ? 'cm' : 'in';
-            defectoTexto = `Medidas Fuera de Rango [A: ${i.medida_ancho||'-'}${u}, L: ${i.medida_largo||'-'}${u}, F: ${i.medida_fuelle||'-'}${u}]. ` + defectoTexto;
-          }
-          if (i.carga_resultado === 'Falla') defectoTexto = 'Falla en Resistencia de Asas. ' + defectoTexto;
+          const defectoTexto = formatInconformidadTexto(i);
 
           const fotoCell = i.foto_url
             ? `<a href="${i.foto_url}" target="_blank" rel="noopener noreferrer" title="Toca para ver foto completa"><img src="${i.foto_url}" style="width: 55px; height: 55px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1; box-shadow: 0 2px 4px rgba(0,0,0,0.1); cursor: pointer;" /></a>`
@@ -5492,7 +5531,7 @@
               <td style="padding: 10px; font-weight: 600; color: #475569;">${i.editado_por || 'Desconocido'}</td>
               <td style="padding: 10px;">${i.numero_rollo || '-'}</td>
               <td style="padding: 10px; color: #dc2626; font-weight: 600;">${defectoTexto}</td>
-              <td style="padding: 10px; color: #15803d; font-weight: 600;">${i.accion_correctiva || 'Ajuste de máquina requerido'}</td>
+              <td style="padding: 10px; color: #15803d; font-weight: 600;">${i.accion_correctiva || 'Sin acción registrada'}</td>
               <td style="padding: 10px; text-align: center;">${fotoCell}</td>
             </tr>
           `;
@@ -5747,7 +5786,7 @@
               ? `<span style="background:#dcfce7; color:#15803d; padding:3px 8px; border-radius:4px; font-weight:800; font-size:0.75rem;">${ins.resultado || ins.carga_resultado || 'Aprobado'}</span>`
               : `<span style="background:#fee2e2; color:#dc2626; padding:3px 8px; border-radius:4px; font-weight:800; font-size:0.75rem;">${ins.resultado || ins.carga_resultado || 'Rechazado'}</span>`;
 
-            let obs = ins.descripcion_defecto || ins.observaciones || '';
+            let obs = '';
             if (ins.es_prueba_carga === 1) {
               const rawT = String(ins.carga_tipo_prueba || ins.tipo_prueba_carga || '');
               const tLabel = (rawT === 'estatica' || rawT.toLowerCase().includes('est')) ? 'Estática' : 'Dinámica';
@@ -5755,16 +5794,23 @@
               const hIni = ins.carga_hora_inicial || ins.hora_inicial || '';
               const hFin = ins.carga_hora_final || ins.hora_final || '';
               const durTxt = ins.duracion_calculada ? ` (${ins.duracion_calculada})` : (hIni && hFin ? ` (${hIni} - ${hFin})` : '');
-              obs = `Prueba Carga (${tLabel} - ${pesoVal} kg)${durTxt}. ` + obs;
+              obs = `Prueba Carga (${tLabel} - ${pesoVal} kg)${durTxt}. ` + (ins.descripcion_defecto || ins.observaciones || '');
             } else if (ins.area === 'Flexo') {
-              obs = `Impresión: ${ins.impresion_correcta === 1 ? 'OK' : 'Fallo'}. Tintas: ${ins.numero_tintas || 1}. ` + obs;
+              obs = `Impresión: ${ins.impresion_correcta === 1 ? 'OK' : 'Fallo'}. Tintas: ${ins.numero_tintas || 1}. ` + (ins.descripcion_defecto || ins.observaciones || '');
             } else if (ins.area === 'Nanjang' || ins.area === 'Con Asa') {
               const u = ins.medidas_unidad === 'cm' ? 'cm' : '"';
-              const med = (ins.medida_ancho || ins.medida_largo) ? ` [${ins.medida_ancho||'-'}${u}x${ins.medida_largo||'-'}${u}]` : '';
-              obs = `Medidas ${ins.medidas_dentro_parametro === 1 ? 'OK' : 'Fuera de rango'}${med}. ` + obs;
+              const hasMed = Boolean(ins.medida_ancho || ins.medida_largo || ins.medida_fuelle);
+              const medStr = hasMed ? `[${ins.medida_ancho||'-'}${u}x${ins.medida_largo||'-'}${u}]` : '';
+              if (!isApproved) {
+                obs = formatInconformidadTexto(ins);
+              } else {
+                obs = (hasMed ? `Medidas OK ${medStr}. ` : '') + (ins.observaciones || '');
+              }
+            } else {
+              obs = !isApproved ? formatInconformidadTexto(ins) : (ins.observaciones || '');
             }
             if (ins.accion_correctiva) {
-              obs += ` | Acc. Corr: ${ins.accion_correctiva}`;
+              obs += ` | Corrección: ${ins.accion_correctiva}`;
             }
 
             html += `
@@ -8407,14 +8453,7 @@
               inconformidadesRows.push(["Sin inconformidades registradas en este periodo."]);
             } else {
               allDefects.forEach(i => {
-                let defectoTexto = i.descripcion_defecto || i.observaciones || 'No conformidad detectada';
-                if (i.impresion_correcta === 0) defectoTexto = 'Fallo en Impresión/Tinta. ' + defectoTexto;
-                if (i.registro_correcto === 0) defectoTexto = 'Fallo en Registro. ' + defectoTexto;
-                if (i.medidas_dentro_parametro === 0) {
-                  const u = i.medidas_unidad === 'cm' ? 'cm' : 'in';
-                  defectoTexto = `Medidas Fuera de Rango [A: ${i.medida_ancho||'-'}${u}, L: ${i.medida_largo||'-'}${u}, F: ${i.medida_fuelle||'-'}${u}]. ` + defectoTexto;
-                }
-                if (i.carga_resultado === 'Falla') defectoTexto = 'Falla en Resistencia de Asas. ' + defectoTexto;
+                const defectoTexto = formatInconformidadTexto(i);
 
                 inconformidadesRows.push([
                   i.fecha_registro || '-',
@@ -8425,7 +8464,7 @@
                   i.numero_rollo || i.marca_especificaciones || i.marca_cliente || '-',
                   defectoTexto,
                   (i.resultado === 'Rechazado' || i.carga_resultado === 'Falla') ? 'RECHAZADO / GRAVE' : 'OBSERVACIÓN',
-                  i.accion_correctiva || 'Ajuste de máquina requerido'
+                  i.accion_correctiva || 'Sin acción registrada'
                 ]);
               });
             }
@@ -8936,14 +8975,7 @@
               reportHtml += `<tr><td colspan="7" style="padding: 10px; text-align:center; color:#16a34a; font-weight:700; background:#f0fdf4;">🎉 Sin inconformidades registradas en este periodo.</td></tr>`;
             } else {
               allDefects.forEach(i => {
-                let defectoTexto = i.descripcion_defecto || i.observaciones || 'No conformidad detectada';
-                if (i.impresion_correcta === 0) defectoTexto = 'Fallo en Impresión. ' + defectoTexto;
-                if (i.registro_correcto === 0) defectoTexto = 'Fallo en Registro. ' + defectoTexto;
-                if (i.medidas_dentro_parametro === 0) {
-                  const u = i.medidas_unidad === 'cm' ? 'cm' : 'in';
-                  defectoTexto = `Medidas Fuera de Rango [A: ${i.medida_ancho||'-'}${u}, L: ${i.medida_largo||'-'}${u}, F: ${i.medida_fuelle||'-'}${u}]. ` + defectoTexto;
-                }
-                if (i.carga_resultado === 'Falla') defectoTexto = 'Falla en Resistencia de Asas. ' + defectoTexto;
+                const defectoTexto = formatInconformidadTexto(i);
 
                 reportHtml += `<tr style="border-bottom: 1px solid #e2e8f0;">
                   <td style="padding: 5px;">${i.fecha_registro || '-'}</td>
@@ -8952,7 +8984,7 @@
                   <td style="padding: 5px;">${data.formatInspectorName(i.editado_por)}</td>
                   <td style="padding: 5px; color:#dc2626; font-weight:600;">${defectoTexto}</td>
                   <td style="padding: 5px;"><span style="background: ${i.resultado==='Rechazado'||i.carga_resultado==='Falla'?'#fee2e2':'#fef3c7'}; color: ${i.resultado==='Rechazado'||i.carga_resultado==='Falla'?'#dc2626':'#d97706'}; font-weight: 700; padding: 2px 5px; border-radius: 3px; font-size: 8px;">${i.resultado==='Rechazado'||i.carga_resultado==='Falla'?'RECHAZADO':'OBSERVACIÓN'}</span></td>
-                  <td style="padding: 5px; color:#15803d;">${i.accion_correctiva || 'Ajuste de máquina'}</td>
+                  <td style="padding: 5px; color:#15803d;">${i.accion_correctiva || 'Sin acción registrada'}</td>
                 </tr>`;
               });
             }
@@ -9193,14 +9225,7 @@
           y += 2.5;
 
           const defectBody = allDefects.map(i => {
-            let defectoTexto = i.descripcion_defecto || i.observaciones || 'No conformidad detectada';
-            if (i.impresion_correcta === 0) defectoTexto = 'Fallo en Impresión. ' + defectoTexto;
-            if (i.registro_correcto === 0) defectoTexto = 'Fallo en Registro. ' + defectoTexto;
-            if (i.medidas_dentro_parametro === 0) {
-              const u = i.medidas_unidad === 'cm' ? 'cm' : 'in';
-              defectoTexto = `Medidas Fuera de Rango [A: ${i.medida_ancho||'-'}${u}, L: ${i.medida_largo||'-'}${u}, F: ${i.medida_fuelle||'-'}${u}]. ` + defectoTexto;
-            }
-            if (i.carga_resultado === 'Falla') defectoTexto = 'Falla en Resistencia de Asas. ' + defectoTexto;
+            const defectoTexto = formatInconformidadTexto(i);
 
             return [
               i.fecha_registro || '-',
@@ -9209,7 +9234,7 @@
               data.formatInspectorName(i.editado_por),
               defectoTexto,
               (i.resultado === 'Rechazado' || i.carga_resultado === 'Falla') ? 'RECHAZADO' : 'OBSERVACIÓN',
-              i.accion_correctiva || 'Ajuste de máquina'
+              i.accion_correctiva || 'Sin acción registrada'
             ];
           });
 
@@ -9547,7 +9572,7 @@
         return fail;
       }
 
-      function setResult(res) {
+      function setResult(res, isUserClick = false) {
         if (res === 'Aprobado' && isCurrentlyFailing()) {
           showToast('No puedes aprobar la inspección porque hay parámetros fuera de norma.', 'danger');
           res = 'Rechazado';
@@ -9555,10 +9580,16 @@
         state.currentResult = res;
         document.getElementById('res-aprobado').classList.toggle('active', res === 'Aprobado');
         document.getElementById('res-rechazado').classList.toggle('active', res === 'Rechazado');
-        document.getElementById('defect-panel').style.display = res === 'Rechazado' ? 'block' : 'none';
+        const panel = document.getElementById('defect-panel');
+        if (panel) panel.style.display = res === 'Rechazado' ? 'block' : 'none';
         
         if (res === 'Rechazado') {
            document.getElementById('res-aprobado').style.opacity = '0.5';
+           if (isUserClick && panel) {
+             panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+             const descEl = document.getElementById('defect-desc');
+             if (descEl && !descEl.value.trim()) setTimeout(() => descEl.focus(), 150);
+           }
         } else {
            document.getElementById('res-aprobado').style.opacity = '1';
         }
@@ -9823,11 +9854,18 @@
         newInsp.foto_url = state.uploadedPhotoBase64;
 
         if (state.currentResult === 'Rechazado') {
-          const defDesc = document.getElementById('defect-desc').value;
-          const defAccion = document.getElementById('defect-accion').value;
+          const defDesc = (document.getElementById('defect-desc').value || '').trim();
+          const defAccion = (document.getElementById('defect-accion').value || '').trim();
 
           if (!defDesc || !defAccion) {
-            showToast('Especifica el defecto y la acción correctiva.', 'danger');
+            showToast('Especifica qué pasó y cómo se corrigió antes de guardar.', 'danger');
+            const panel = document.getElementById('defect-panel');
+            if (panel) {
+              panel.style.display = 'block';
+              panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+            if (!defDesc) document.getElementById('defect-desc')?.focus();
+            else document.getElementById('defect-accion')?.focus();
             return;
           }
           newInsp.descripcion_defecto = defDesc;
@@ -10699,6 +10737,15 @@
           return;
         }
 
+        if (friasInspResult === 'Rechazado') {
+          const fDef = (document.getElementById('frias-insp-defecto')?.value || '').trim();
+          const fAcc = (document.getElementById('frias-insp-accion')?.value || '').trim();
+          if (!fDef || !fAcc) {
+            showToast('Especifica qué pasó y cómo se corrigió antes de guardar.', 'danger');
+            return;
+          }
+        }
+
         const now = new Date();
         const todayIso = now.toISOString().split('T')[0];
         const timeStr = hora ? (hora.length === 5 ? hora + ':00' : hora) : now.toTimeString().split(' ')[0];
@@ -10720,8 +10767,8 @@
           temperatura_hotmelt: tempHotmelt,
           editado_por: state.usuarioActual,
           resultado: friasInspResult,
-          descripcion_defecto: friasInspResult === 'Rechazado' ? document.getElementById('frias-insp-defecto').value : '',
-          accion_correctiva: friasInspResult === 'Rechazado' ? document.getElementById('frias-insp-accion').value : '',
+          descripcion_defecto: friasInspResult === 'Rechazado' ? document.getElementById('frias-insp-defecto').value.trim() : '',
+          accion_correctiva: friasInspResult === 'Rechazado' ? document.getElementById('frias-insp-accion').value.trim() : '',
           foto_url: fotoUrl,
           es_prueba_carga: 0,
           fecha_registro: `${document.getElementById('frias-insp-fecha').value} ${timeStr}`
@@ -11338,19 +11385,19 @@
         const toggleMedidasDentro = document.getElementById('b-medidas-dentro-parametro');
         const labelMedidasDentro = document.getElementById('label-b-medidas-dentro-parametro');
 
-        if (brandKey) {
-          // Predefined brand found, auto-validate and lock the toggle
-          toggleMedidasDentro.disabled = true;
+        // Nunca bloquear el switch: el inspector siempre puede decidir si las medidas están dentro o fuera de parámetro
+        toggleMedidasDentro.disabled = false;
 
+        if (brandKey) {
           const inAncho = parseFloat(document.getElementById('b-medida-ancho').value);
           const inLargo = parseFloat(document.getElementById('b-medida-largo').value);
           const inFuelle = parseFloat(document.getElementById('b-medida-fuelle').value);
           const unit = document.getElementById('b-medidas-unidad').value;
 
           if (isNaN(inAncho) || isNaN(inLargo) || isNaN(inFuelle)) {
-            // Missing data, assume failure until filled out
-            toggleMedidasDentro.checked = false;
-            labelMedidasDentro.textContent = 'No (Faltan Medidas)';
+            // Si aún no se capturan las 3 medidas, NO marcar como "Medidas fuera de rango"
+            toggleMedidasDentro.checked = true;
+            labelMedidasDentro.textContent = 'Sí';
             labelMedidasDentro.style.color = 'var(--text-muted)';
             autoEvaluate();
             return;
@@ -11376,8 +11423,6 @@
             labelMedidasDentro.style.color = '#dc2626'; // Red
           }
         } else {
-          // OTRO or Unknown Brand, unlock the toggle
-          toggleMedidasDentro.disabled = false;
           labelMedidasDentro.style.color = 'var(--text-muted)';
           if (labelMedidasDentro.textContent.includes('Fuera de Rango') || labelMedidasDentro.textContent.includes('Faltan')) {
             labelMedidasDentro.textContent = toggleMedidasDentro.checked ? 'Sí' : 'No';
@@ -11607,10 +11652,17 @@
                 <div><span style="color:#64748b; font-size:0.85rem;">Marca:</span> <strong style="display:block; color:#0284c7;">${insp.marca_especificaciones || insp.marca_cliente || insp.marca || '-'}</strong></div>
                 <div><span style="color:#64748b; font-size:0.85rem;">Operador:</span> <strong style="display:block;">${insp.operador || '-'}</strong></div>
                 <div><span style="color:#64748b; font-size:0.85rem;">Registró:</span> <strong style="display:block;">${insp.editado_por || insp.carga_realizado_por || '-'}</strong></div>
-                <div><span style="color:#64748b; font-size:0.85rem;">No. Rollo:</span> <strong style="display:block;">${insp.bobina_id || '-'}</strong></div>
+                <div><span style="color:#64748b; font-size:0.85rem;">No. Rollo:</span> <strong style="display:block;">${insp.numero_rollo || insp.bobina_id || '-'}</strong></div>
                 <div><span style="color:#64748b; font-size:0.85rem;">Resultado:</span> <strong style="display:block; color:${(insp.resultado==='Rechazado' || insp.carga_resultado==='Falla') ? '#dc2626':'#15803d'}">${insp.resultado || insp.carga_resultado || '-'}</strong></div>
             </div>
          </div>`;
+
+         if (insp.resultado === 'Rechazado' || insp.carga_resultado === 'Falla' || insp.descripcion_defecto || insp.accion_correctiva) {
+            html += `<div style="background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:12px 15px; margin-bottom:10px; display:grid; gap:8px;">
+              <div><span style="color:#b91c1c; font-size:0.78rem; font-weight:800; text-transform:uppercase; display:block;">❌ ¿Qué pasó? (Defecto / Motivo)</span><strong style="color:#7f1d1d; font-size:0.95rem;">${formatInconformidadTexto(insp)}</strong></div>
+              <div style="border-top:1px solid #fecaca; padding-top:8px;"><span style="color:#15803d; font-size:0.78rem; font-weight:800; text-transform:uppercase; display:block;">✅ ¿Cómo se corrigió? (Acción Correctiva)</span><strong style="color:#166534; font-size:0.95rem;">${insp.accion_correctiva || 'Sin acción registrada'}</strong></div>
+            </div>`;
+         }
          
          html += `<h3 style="font-size:1rem; color:#0f172a; margin-top:10px; border-bottom:1px solid #e2e8f0; padding-bottom:5px;">Parámetros Evaluados</h3>`;
          html += `<div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap:10px; padding: 10px;">`;

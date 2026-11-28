@@ -1272,20 +1272,26 @@
 
         let html = '';
         defectsList.forEach(i => {
-          let defectoTexto = i.descripcion_defecto || i.observaciones || 'No conformidad detectada';
-          if (i.impresion_correcta === 0) defectoTexto = 'Fallo en Impresión/Tinta. ' + defectoTexto;
-          if (i.registro_correcto === 0) defectoTexto = 'Fallo en Registro. ' + defectoTexto;
-          if (i.medidas_dentro_parametro === 0) {
-            const u = i.medidas_unidad === 'cm' ? 'cm' : 'in';
-            defectoTexto = `Medidas Fuera de Rango [A: ${i.medida_ancho||'-'}${u}, L: ${i.medida_largo||'-'}${u}, F: ${i.medida_fuelle||'-'}${u}]. ` + defectoTexto;
+          const customDesc = String(i.descripcion_defecto || '').trim();
+          const hasMedidas = (i.medida_ancho !== null && i.medida_ancho !== undefined && i.medida_ancho !== '') ||
+                             (i.medida_largo !== null && i.medida_largo !== undefined && i.medida_largo !== '') ||
+                             (i.medida_fuelle !== null && i.medida_fuelle !== undefined && i.medida_fuelle !== '');
+          let defectoTexto = customDesc;
+          if (!defectoTexto) {
+            const motivos = [];
+            if (i.impresion_correcta === 0) motivos.push('Fallo en Impresión/Tinta');
+            if (i.registro_correcto === 0) motivos.push('Fallo en Registro');
+            if (i.medidas_dentro_parametro === 0 && hasMedidas) {
+              const u = i.medidas_unidad === 'cm' ? 'cm' : 'in';
+              motivos.push(`Medidas Fuera de Rango [A: ${i.medida_ancho||'-'}${u}, L: ${i.medida_largo||'-'}${u}, F: ${i.medida_fuelle||'-'}${u}]`);
+            }
+            if (i.integridad_bolsa === 0) motivos.push('Fallo Integridad de Bolsa');
+            if (i.pva_suficiente === 0) motivos.push('Fallo PVA');
+            if (i.hotmelt_suficiente === 0) motivos.push('Fallo Hotmelt');
+            if (i.posicion_asa_correcta === 0 || i.pegado_correcto === 0 || i.posicion_parche_correcta === 0) motivos.push('Fallo Posición/Pegado de Asa o Parche');
+            if (i.carga_resultado === 'Falla') motivos.push('Falla en Resistencia de Asas');
+            defectoTexto = motivos.length > 0 ? motivos.join(', ') : (i.observaciones || 'No conformidad detectada');
           }
-          if (i.integridad_bolsa === 0) defectoTexto = 'Fallo Integridad de Bolsa. ' + defectoTexto;
-          if (i.pva_suficiente === 0) defectoTexto = 'Fallo PVA. ' + defectoTexto;
-          if (i.hotmelt_suficiente === 0) defectoTexto = 'Fallo Hotmelt. ' + defectoTexto;
-          if (i.posicion_asa_correcta === 0 || i.pegado_correcto === 0 || i.posicion_parche_correcta === 0) {
-            defectoTexto = 'Fallo Posición/Pegado de Asa o Parche. ' + defectoTexto;
-          }
-          if (i.carga_resultado === 'Falla') defectoTexto = 'Falla en Resistencia de Asas. ' + defectoTexto;
 
           const fotoCell = i.foto_url
             ? `<img src="${i.foto_url}" onclick="event.stopPropagation(); showFullPhoto('${i.foto_url}')" title="Toca para ver foto completa" style="width: 55px; height: 55px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1; box-shadow: 0 2px 4px rgba(0,0,0,0.1); cursor: pointer;" />`
@@ -1416,8 +1422,13 @@
               obs = `Impresión: ${ins.impresion_correcta === 1 ? 'OK' : 'Fallo'}. Tintas: ${ins.numero_tintas || 1}. ` + obs;
             } else if (ins.area === 'Nanjang' || ins.area === 'Con Asa') {
               const u = ins.medidas_unidad === 'cm' ? 'cm' : '"';
-              const med = (ins.medida_ancho || ins.medida_largo) ? ` [${ins.medida_ancho||'-'}${u}x${ins.medida_largo||'-'}${u}]` : '';
-              obs = `Medidas ${ins.medidas_dentro_parametro === 1 ? 'OK' : 'Fuera de rango'}${med}. ` + obs;
+              const hasMed = Boolean(ins.medida_ancho || ins.medida_largo || ins.medida_fuelle);
+              const med = hasMed ? ` [${ins.medida_ancho||'-'}${u}x${ins.medida_largo||'-'}${u}]` : '';
+              if (!isApproved) {
+                obs = ins.descripcion_defecto || (ins.medidas_dentro_parametro === 0 && hasMed ? `Medidas Fuera de rango${med}. ` : '') + (ins.observaciones || '');
+              } else {
+                obs = (hasMed ? `Medidas OK${med}. ` : '') + (ins.observaciones || '');
+              }
             }
             if (ins.accion_correctiva) {
               obs += ` | Acc. Corr: ${ins.accion_correctiva}`;
