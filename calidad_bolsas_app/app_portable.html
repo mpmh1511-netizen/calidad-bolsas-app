@@ -2022,11 +2022,11 @@
                    - Otras: Escribir rollo y autocompletar
               -->
               <div id="bobina-flexo-inputs" style="display: none;">
-                <h3 style="margin-bottom: 1rem; font-size: 1.1rem; color: var(--color-primary);">📝 Datos de Bobina Entrante</h3>
+                <h3 style="margin-bottom: 1rem; font-size: 1.1rem; color: var(--color-primary);">📝 Información de Rollo / Bobina Entrante</h3>
                 <div class="form-grid">
                   <div class="form-group">
-                    <label>Número de Rollo</label>
-                    <input type="text" id="flexo-bobina-rollo" class="form-control" placeholder="Ej. B-9040" />
+                    <label>Número de Rollo / Lote</label>
+                    <input type="text" id="flexo-bobina-rollo" class="form-control" placeholder="Ej. 8425003 o DR0008425003" list="bobinas-datalist" oninput="onFlexoRolloInput()" />
                   </div>
                   <div class="form-group">
                     <label>Especificaciones / Marca</label>
@@ -2047,14 +2047,14 @@
                   </div>
                   <div class="form-group">
                     <label>Ancho de Bobina (cm)</label>
-                    <input type="number" id="flexo-bobina-ancho" class="form-control" value="80" />
+                    <input type="number" step="any" id="flexo-bobina-ancho" class="form-control" value="80" />
                   </div>
                   <div class="form-group">
-                    <label>Gramaje (g/m²)</label>
-                    <input type="number" id="flexo-bobina-gramaje" class="form-control" value="90" />
+                    <label>Peso Base / Gramaje (g/m²)</label>
+                    <input type="number" step="any" id="flexo-bobina-gramaje" class="form-control" value="90" />
                   </div>
                   <div class="form-group">
-                    <label>Fecha Producción Bobina</label>
+                    <label>Fecha Producción / Molino</label>
                     <input type="date" id="flexo-bobina-fecha" class="form-control" />
                   </div>
                   <div class="form-group">
@@ -2062,6 +2062,7 @@
                     <input type="number" id="flexo-bobina-humedad" class="form-control" step="0.1" value="5.0" />
                   </div>
                 </div>
+                <div id="flexo-bobina-info-box" style="display: none; margin-top: 0.75rem; padding: 12px; border-radius: var(--border-radius-md); border: 1px solid var(--border-color); background: #fafafa; font-size: 0.85rem;"></div>
               </div>
 
               <div id="bobina-bolsas-lookup" style="display: none;">
@@ -2875,6 +2876,69 @@
                     <input type="date" id="add-inv-fecha" class="form-control" />
                   </div>
                 </div>
+                <details style="margin-top: 1rem; background: #fff; border: 1px solid var(--border-color); border-radius: var(--border-radius-md); padding: 0.85rem 1rem;">
+                  <summary style="cursor: pointer; font-weight: 700; font-size: 0.85rem; color: var(--color-primary);">
+                    🧪 Parámetros de Molino (Opcional — Remisión, Mullen, Tensión, Rasgado, Cobb, Calibre, Poro, Medium...)
+                  </summary>
+                  <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 0.9rem; margin-bottom: 0;">
+                    <div class="form-group" style="margin-bottom: 0;">
+                      <label>Remisión</label>
+                      <input type="text" id="add-inv-remision" class="form-control" placeholder="Ej. 82889089" />
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                      <label>Tipo de Papel</label>
+                      <input type="text" id="add-inv-tipo-papel" class="form-control" placeholder="Ej. LINER 112 g/m² | 99 cm" />
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                      <label>Mullen (psi)</label>
+                      <input type="number" step="any" id="add-inv-mullen" class="form-control" placeholder="Ej. 47" />
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                      <label>Tensión DM (lbs)</label>
+                      <input type="number" step="any" id="add-inv-tension-dm" class="form-control" placeholder="Ej. 35" />
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                      <label>Tensión CM (lbs)</label>
+                      <input type="number" step="any" id="add-inv-tension-cm" class="form-control" placeholder="Ej. 14" />
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                      <label>Rasgado DM (gf)</label>
+                      <input type="number" step="any" id="add-inv-rasgado-dm" class="form-control" placeholder="Ej. 100" />
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                      <label>Rasgado CM (gf)</label>
+                      <input type="number" step="any" id="add-inv-rasgado-cm" class="form-control" placeholder="Ej. 120" />
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                      <label>Cobb (g/m²)</label>
+                      <input type="number" step="any" id="add-inv-cobb" class="form-control" placeholder="Ej. 32" />
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                      <label>Calibre (0.001″)</label>
+                      <input type="number" step="any" id="add-inv-calibre" class="form-control" placeholder="Ej. 8.0" />
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                      <label>Poro (seg/100ml)</label>
+                      <input type="number" step="any" id="add-inv-poro" class="form-control" placeholder="Ej. 20" />
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                      <label>CFC Ref.</label>
+                      <input type="number" step="any" id="add-inv-cfc" class="form-control" placeholder="Medium" />
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                      <label>RCT</label>
+                      <input type="number" step="any" id="add-inv-rct" class="form-control" placeholder="Medium" />
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                      <label>Gota Ref.</label>
+                      <input type="number" step="any" id="add-inv-gota" class="form-control" placeholder="Medium" />
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                      <label>CMT Ref.</label>
+                      <input type="number" step="any" id="add-inv-cmt" class="form-control" placeholder="Medium" />
+                    </div>
+                  </div>
+                </details>
                 <div style="display: flex; justify-content: flex-end; margin-top: 1.25rem;">
                   <button type="submit" class="btn-primary" style="padding: 8px 16px; font-size: 0.85rem;">💾 Guardar en Inventario</button>
                 </div>
@@ -2882,10 +2946,10 @@
             </div>
 
             <!-- Buscador y Filtros -->
-            <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-bottom: 2rem; background: #fafafa; padding: 1.25rem; border-radius: var(--border-radius-md); border: 1px solid var(--border-color);">
+            <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-bottom: 1rem; background: #fafafa; padding: 1.25rem; border-radius: var(--border-radius-md); border: 1px solid var(--border-color);">
               <div class="form-group" style="margin-bottom: 0;">
-                <label>Buscar Número de Rollo</label>
-                <input type="text" id="inv-filter-rollo" class="form-control" placeholder="Ej. B-9040" oninput="renderInventario()" />
+                <label>Buscar Rollo, Remisión o Papel</label>
+                <input type="text" id="inv-filter-rollo" class="form-control" placeholder="Ej. 8425003, 82889089, LINER, MEDIUM" oninput="invDisplayLimit=100; renderInventario()" />
               </div>
 
               <div class="form-group" style="margin-bottom: 0;">
@@ -2902,15 +2966,18 @@
               </div>
             </div>
 
-            <!-- Tabla de Bobinas -->
+            <!-- Resumen y Tabla de Bobinas -->
+            <div id="inv-summary-bar" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 0.75rem; font-size: 0.85rem; color: var(--text-muted);">
+              <span>Cargando inventario...</span>
+            </div>
             <div class="table-responsive">
               <table class="table" style="width: 100%; border-collapse: collapse;">
                 <thead>
                   <tr style="text-align: left; border-bottom: 2px solid var(--border-color); color: var(--text-muted); font-size: 0.85rem;">
-                    <th style="padding: 12px 8px;">Rollo</th>
-                    <th style="padding: 12px 8px;">Ficha Técnica</th>
+                    <th style="padding: 12px 8px;">Rollo / Lote</th>
+                    <th style="padding: 12px 8px;">Información de Rollo / Parámetros de Molino</th>
                     <th style="padding: 12px 8px;">Datos Impresión (Flexo)</th>
-                    <th style="padding: 12px 8px;">Fecha Registro</th>
+                    <th style="padding: 12px 8px;">Fecha Molino / Reg.</th>
                     <th style="padding: 12px 8px;">Estado</th>
                   </tr>
                 </thead>
@@ -2918,6 +2985,11 @@
                   <!-- Dinámico -->
                 </tbody>
               </table>
+            </div>
+            <div id="inv-load-more-wrap" style="display: none; text-align: center; margin-top: 1.25rem;">
+              <button type="button" class="btn-secondary" onclick="invDisplayLimit += 100; renderInventario();" style="padding: 8px 20px; font-weight: 700;">
+                ⬇️ Mostrar 100 rollos más
+              </button>
             </div>
           </div>
         </div>
@@ -4202,6 +4274,12 @@
 
       function renderActiveViews() {
         try {
+          if (typeof populateBobinasDatalist === 'function') {
+            populateBobinasDatalist();
+          }
+          if (isViewVisible('view-inventario') && typeof renderInventario === 'function') {
+            renderInventario();
+          }
           if (isViewVisible('view-estadisticas')) {
             if (typeof renderTimeline === 'function') renderTimeline();
             if (typeof renderDashboard === 'function') renderDashboard();
@@ -5970,31 +6048,32 @@
         if (!val) {
           infoBox.style.borderColor = 'var(--border-color)';
           infoBox.style.background = '#fafafa';
-          infoBox.innerHTML = '<span style="color: var(--text-muted);">Escribe el número de rollo (si ya existe en Flexo se autocompletará; si no, se guardará únicamente el número de rollo).</span>';
+          infoBox.innerHTML = '<span style="color: var(--text-muted);">Escribe el número de rollo o lote (si existe en el catálogo de molino o Flexo se vinculará automáticamente; si no, se guardará únicamente el número).</span>';
           return;
         }
 
-        const b = (state.bobinas || []).find(x => String(x?.numero_rollo || '').toLowerCase() === val.toLowerCase());
+        const b = findBobinaByNumber(val);
         if (b) {
-          const flexoInsp = state.inspecciones.find(i => i.bobina_id === b.id && i.area === 'Flexo');
+          const flexoInsp = state.inspecciones.find(i => (i.bobina_id === b.id || normRolloLookupKey(i.numero_rollo) === normRolloLookupKey(b.numero_rollo)) && i.area === 'Flexo');
           const regInfo = flexoInsp
-            ? `<br/><span style="color: var(--color-primary); font-size: 0.8rem; font-weight: 500;">📅 Reg: ${flexoInsp.fecha_registro.split(' ')[0]} &bull; 🖥️ Máq: ${flexoInsp.maquina} &bull; 👤 Op: ${flexoInsp.operador}</span>`
-            : `<br/><span style="color: var(--text-muted); font-size: 0.8rem;">📅 Reg: ${b.fecha_produccion_bobina || 'Desconocida'} &bull; (Sin auditoría previa de Flexo)</span>`;
+            ? `<span style="color: var(--color-primary); font-size: 0.78rem; font-weight: 600;">📅 Flexo: ${flexoInsp.fecha_registro.split(' ')[0]} &bull; 🖥️ Máq: ${flexoInsp.maquina} &bull; 👤 Op: ${flexoInsp.operador}</span>`
+            : `<span style="color: var(--text-muted); font-size: 0.78rem;">📅 Molino: ${b.fecha_produccion_bobina || 'Desconocida'} &bull; (Sin auditoría previa de Flexo)</span>`;
 
           infoBox.style.borderColor = 'var(--color-success)';
           infoBox.style.background = 'var(--color-success-bg)';
           infoBox.innerHTML = `
-            <div style="display: flex; flex-direction: column; gap: 4px;">
+            <div style="display: flex; flex-direction: column; gap: 4px; text-align: left;">
               <div>
-                <span style="color: var(--color-success); font-weight: 600;">✅ Bobina encontrada:</span>
-                <span style="margin-left: 5px;"><strong>${b.marca_especificaciones}</strong> (Ancho: ${b.ancho_bobina}cm | Gramaje: ${b.gramaje}g | Humedad: ${b.porcentaje_humedad !== null && b.porcentaje_humedad !== undefined && !isNaN(b.porcentaje_humedad) ? b.porcentaje_humedad + '%' : 'N/A'})</span>
+                <span style="color: var(--color-success); font-weight: 700;">✅ Bobina vinculada (${b.numero_rollo}):</span>
+                <span style="margin-left: 5px;"><strong>${b.marca_especificaciones || b.tipo_papel || 'General'}</strong></span>
               </div>
-              ${regInfo}
+              ${renderBobinaMillParamsHtml(b)}
+              <div style="margin-top: 2px;">${regInfo}</div>
             </div>
           `;
           const mainMarca = document.getElementById('tarima-marca-principal');
           if (mainMarca && b.marca_especificaciones) {
-             const foundMarca = Array.from(mainMarca.options).find(opt => opt.value === b.marca_especificaciones.toUpperCase());
+             const foundMarca = Array.from(mainMarca.options).find(opt => opt.value === String(b.marca_especificaciones).toUpperCase());
              if (foundMarca) {
                mainMarca.value = foundMarca.value;
                toggleMarcaOtro('tarima-marca-principal');
@@ -6101,7 +6180,7 @@
           return;
         }
 
-        const b = (state.bobinas || []).find(x => String(x?.numero_rollo || '').toLowerCase() === numeroRollo.toLowerCase());
+        const b = findBobinaByNumber(numeroRollo);
         let bobinaId = b ? b.id : null;
 
         // Si el rollo no tiene registro previo, guardar únicamente el número de rollo y su marca sin pedir más información
@@ -6340,15 +6419,12 @@
         const resultBody = document.getElementById('res-tarima-body');
         if (!resultCard || !resultBody || !t) return;
 
-        const rolloTarget = String(t.numero_rollo || t.bobina || '').trim().toLowerCase();
-        const b = (state.bobinas || []).find(x => x && (
-          (t.bobina_id && String(x.id) === String(t.bobina_id)) ||
-          (rolloTarget && String(x.numero_rollo || x.numero_bobina || '').trim().toLowerCase() === rolloTarget)
-        ));
+        const rolloTarget = String(t.numero_rollo || t.bobina || '').trim();
+        const b = (t.bobina_id && (state.bobinas || []).find(x => x && String(x.id) === String(t.bobina_id))) || findBobinaByNumber(rolloTarget);
         const marcaResolved = getTarimaMarcaResolved(t) || (b ? b.marca_especificaciones : '') || '-';
         const flexoInfo = b
-          ? `Ficha: ${b.marca_especificaciones || marcaResolved} (Ancho: ${b.ancho_bobina || '-'}cm | Gramaje: ${b.gramaje || '-'}g | Humedad: ${b.porcentaje_humedad !== null && b.porcentaje_humedad !== undefined && !isNaN(b.porcentaje_humedad) ? b.porcentaje_humedad + '%' : 'N/A'})`
-          : `Marca: ${marcaResolved}`;
+          ? `${renderBobinaMillParamsHtml(b, true)}`
+          : `<span style="font-size: 0.85rem; color: var(--text-muted);">Marca: ${marcaResolved}</span>`;
 
         const codigo = t.codigo_liberacion || t.codigo_tarima || '-';
         const foto = t.evidencia_acomodo_url || t.foto_url || '';
@@ -9343,15 +9419,131 @@
         setTimeout(() => { toast.style.display = 'none'; }, 4000);
       }
 
-      // --- CONTROL DE BOBINAS ---
+      // --- CONTROL DE BOBINAS Y PARÁMETROS DE MOLINO ---
+      function normRolloLookupKey(val) {
+        return String(val || '').trim().toUpperCase().replace(/^(DR|R-|B-|L-)/, '').replace(/^0+/, '');
+      }
+
+      function findBobinaByNumber(val) {
+        const raw = String(val || '').trim();
+        if (!raw || !Array.isArray(state.bobinas)) return null;
+        const low = raw.toLowerCase();
+        const exact = state.bobinas.find(x => x && String(x.numero_rollo || x.numero_bobina || '').trim().toLowerCase() === low);
+        if (exact) return exact;
+        const nKey = normRolloLookupKey(raw);
+        if (!nKey) return null;
+        return state.bobinas.find(x => x && normRolloLookupKey(x.numero_rollo || x.numero_bobina) === nKey) || null;
+      }
+
+      function renderBobinaMillParamsHtml(b, compact = false) {
+        if (!b) return '';
+        const chips = [];
+        const addChip = (label, val, unit = '') => {
+          if (val !== undefined && val !== null && val !== '' && !Number.isNaN(val)) {
+            chips.push(`<span style="display:inline-flex; align-items:center; gap:3px; background:#ffffff; border:1px solid #cbd5e1; border-radius:4px; padding:${compact ? '1px 6px' : '3px 8px'}; font-size:${compact ? '0.72rem' : '0.76rem'}; color:#1e293b;"><span style="color:#64748b; font-weight:600;">${label}:</span> <strong>${val}${unit}</strong></span>`);
+          }
+        };
+
+        if (b.remision) addChip('Remisión', b.remision);
+        if (b.tipo_papel) addChip('Papel', b.tipo_papel);
+        if (b.ancho_bobina && Number(b.ancho_bobina) > 0) addChip('Ancho', b.ancho_bobina, ' cm');
+        const pesoBase = (b.peso_base !== undefined && b.peso_base !== null && b.peso_base !== '') ? b.peso_base : b.gramaje;
+        if (pesoBase && Number(pesoBase) > 0) addChip('Peso Base', pesoBase, ' g/m²');
+        if (b.porcentaje_humedad !== undefined && b.porcentaje_humedad !== null && b.porcentaje_humedad !== '' && !isNaN(b.porcentaje_humedad)) {
+          addChip('Humedad', b.porcentaje_humedad, '%');
+        }
+        // Parámetros Liner / Agrícola
+        addChip('Mullen', b.mullen, ' psi');
+        addChip('Tensión DM', b.tension_dm, ' lbs');
+        addChip('Tensión CM', b.tension_cm, ' lbs');
+        addChip('Rasgado DM', b.rasgado_dm, ' gf');
+        addChip('Rasgado CM', b.rasgado_cm, ' gf');
+        addChip('Cobb', b.cobb, ' g/m²');
+        addChip('Calibre', b.calibre, '″');
+        addChip('Poro', b.poro, ' seg');
+        // Parámetros Medium
+        addChip('CFC Ref', b.cfc);
+        addChip('RCT', b.rct);
+        addChip('Gota Ref', b.gota);
+        addChip('CMT Ref', b.cmt);
+
+        if (chips.length === 0) return '';
+        return `<div style="display:flex; flex-wrap:wrap; gap:5px; margin-top:${compact ? '4px' : '6px'};">${chips.join('')}</div>`;
+      }
+
       function populateBobinasDatalist() {
         const dl = document.getElementById('bobinas-datalist');
-        dl.innerHTML = '';
-        state.bobinas.forEach(b => {
-          const opt = document.createElement('option');
-          opt.value = b.numero_rollo;
-          dl.appendChild(opt);
+        if (!dl) return;
+        const frag = document.createDocumentFragment();
+        const seen = new Set();
+        (state.bobinas || []).forEach(b => {
+          const num = String(b?.numero_rollo || b?.numero_bobina || '').trim();
+          if (num && !seen.has(num)) {
+            seen.add(num);
+            const opt = document.createElement('option');
+            opt.value = num;
+            frag.appendChild(opt);
+          }
         });
+        dl.innerHTML = '';
+        dl.appendChild(frag);
+      }
+
+      function onFlexoRolloInput() {
+        const inputEl = document.getElementById('flexo-bobina-rollo');
+        const infoBox = document.getElementById('flexo-bobina-info-box');
+        if (!inputEl || !infoBox) return;
+        const val = inputEl.value.trim();
+        if (!val) {
+          infoBox.style.display = 'none';
+          infoBox.innerHTML = '';
+          return;
+        }
+        const b = findBobinaByNumber(val);
+        if (b) {
+          // Autocompletar campos técnicos del rollo automáticamente
+          const anchoEl = document.getElementById('flexo-bobina-ancho');
+          const gramEl = document.getElementById('flexo-bobina-gramaje');
+          const humEl = document.getElementById('flexo-bobina-humedad');
+          const fechaEl = document.getElementById('flexo-bobina-fecha');
+          const marcaSel = document.getElementById('flexo-bobina-marca');
+
+          if (anchoEl && Number(b.ancho_bobina) > 0) anchoEl.value = b.ancho_bobina;
+          const pesoVal = (b.peso_base !== undefined && b.peso_base !== null && b.peso_base !== '') ? b.peso_base : b.gramaje;
+          if (gramEl && Number(pesoVal) > 0) gramEl.value = pesoVal;
+          if (humEl && b.porcentaje_humedad !== undefined && b.porcentaje_humedad !== null && !isNaN(b.porcentaje_humedad)) {
+            humEl.value = b.porcentaje_humedad;
+          }
+          if (fechaEl && b.fecha_produccion_bobina && /^\d{4}-\d{2}-\d{2}$/.test(b.fecha_produccion_bobina)) {
+            fechaEl.value = b.fecha_produccion_bobina;
+          }
+          if (marcaSel && b.marca_especificaciones && !marcaSel.value) {
+            const matchOpt = Array.from(marcaSel.options).find(opt => opt.value && opt.value.toUpperCase() === String(b.marca_especificaciones).toUpperCase());
+            if (matchOpt) {
+              marcaSel.value = matchOpt.value;
+              toggleMarcaOtro('flexo-bobina-marca');
+            }
+          }
+
+          infoBox.style.display = 'block';
+          infoBox.style.borderColor = 'var(--color-success)';
+          infoBox.style.background = 'var(--color-success-bg)';
+          infoBox.innerHTML = `
+            <div style="display:flex; flex-direction:column; gap:4px;">
+              <div>
+                <span style="color: var(--color-success); font-weight: 700;">✅ Rollo vinculado automáticamente (${b.numero_rollo}):</span>
+                <span style="margin-left: 5px; font-weight: 600;">${b.tipo_papel || b.marca_especificaciones || 'Especificaciones cargadas'}</span>
+                ${b.fecha_produccion_bobina ? `<span style="margin-left: 8px; font-size:0.78rem; color:var(--text-muted);">📅 Molino: ${b.fecha_produccion_bobina}</span>` : ''}
+              </div>
+              ${renderBobinaMillParamsHtml(b)}
+            </div>
+          `;
+        } else {
+          infoBox.style.display = 'block';
+          infoBox.style.borderColor = 'var(--border-color)';
+          infoBox.style.background = '#f8fafc';
+          infoBox.innerHTML = `<span style="color: var(--text-muted);">ℹ️ Rollo <strong>${val}</strong> no encontrado en el catálogo de molino. Ingresa sus datos manualmente arriba.</span>`;
+        }
       }
 
       function onBolsasRolloInput() {
@@ -9360,27 +9552,27 @@
         if (!val) {
           infoBox.style.borderColor = 'var(--border-color)';
           infoBox.style.background = '#fafafa';
-          infoBox.innerHTML = '<span style="color: var(--text-muted);">Escribe el número de rollo para buscar sus especificaciones técnicas de Flexo.</span>';
+          infoBox.innerHTML = '<span style="color: var(--text-muted);">Escribe el número de rollo o lote para vincular sus parámetros de molino y Flexo.</span>';
           document.getElementById('bolsas-manual-bobina-section').style.display = 'none';
           return;
         }
-        const b = state.bobinas.find(x => x.numero_rollo.toLowerCase() === val.toLowerCase());
+        const b = findBobinaByNumber(val);
         if (b) {
-          // Buscar la inspección de Flexo asociada a esta bobina para extraer quién y dónde se registró
-          const flexoInsp = state.inspecciones.find(i => i.bobina_id === b.id && i.area === 'Flexo');
+          const flexoInsp = state.inspecciones.find(i => (i.bobina_id === b.id || normRolloLookupKey(i.numero_rollo) === normRolloLookupKey(b.numero_rollo)) && i.area === 'Flexo');
           const regInfo = flexoInsp
-            ? `<br/><span style="color: var(--color-primary); font-size: 0.8rem; font-weight: 500;">📅 Reg: ${flexoInsp.fecha_registro.split(' ')[0]} &bull; 🖥️ Máq: ${flexoInsp.maquina} &bull; 👤 Op: ${flexoInsp.operador}</span>`
-            : `<br/><span style="color: var(--text-muted); font-size: 0.8rem;">📅 Reg: ${b.fecha_produccion_bobina || 'Desconocida'} &bull; (Sin auditoría previa de Flexo)</span>`;
+            ? `<span style="color: var(--color-primary); font-size: 0.78rem; font-weight: 600;">📅 Flexo: ${flexoInsp.fecha_registro.split(' ')[0]} &bull; 🖥️ Máq: ${flexoInsp.maquina} &bull; 👤 Op: ${flexoInsp.operador}</span>`
+            : `<span style="color: var(--text-muted); font-size: 0.78rem;">📅 Molino: ${b.fecha_produccion_bobina || 'Desconocida'} &bull; (Sin auditoría previa de Flexo)</span>`;
 
           infoBox.style.borderColor = 'var(--color-success)';
           infoBox.style.background = 'var(--color-success-bg)';
           infoBox.innerHTML = `
-            <div style="display: flex; flex-direction: column; gap: 4px;">
+            <div style="display: flex; flex-direction: column; gap: 4px; width: 100%;">
               <div>
-                <span style="color: var(--color-success); font-weight: 600;">✅ Bobina encontrada:</span>
-                <span style="margin-left: 5px;"><strong>${b.marca_especificaciones}</strong> (Ancho: ${b.ancho_bobina}cm | Gramaje: ${b.gramaje}g | Humedad: ${b.porcentaje_humedad !== null && b.porcentaje_humedad !== undefined && !isNaN(b.porcentaje_humedad) ? b.porcentaje_humedad + '%' : 'N/A'})</span>
+                <span style="color: var(--color-success); font-weight: 700;">✅ Bobina vinculada (${b.numero_rollo}):</span>
+                <span style="margin-left: 5px;"><strong>${b.marca_especificaciones || b.tipo_papel || 'General'}</strong></span>
               </div>
-              ${regInfo}
+              ${renderBobinaMillParamsHtml(b)}
+              <div style="margin-top: 2px;">${regInfo}</div>
             </div>
           `;
           document.getElementById('bolsas-manual-bobina-section').style.display = 'none';
@@ -9397,7 +9589,7 @@
           infoBox.style.background = 'rgba(245, 158, 11, 0.05)';
           infoBox.innerHTML = `
             <span style="color: rgba(245, 158, 11, 1); font-weight: 600;">⚠️ Rollo no registrado:</span>
-            <span style="margin-left: 5px; color: var(--text-muted); font-size: 0.8rem;">No se encontró registro en Flexo. Por favor, ingresa los datos de impresión y bobina manualmente en la sección desplegada abajo.</span>
+            <span style="margin-left: 5px; color: var(--text-muted); font-size: 0.8rem;">No se encontró registro en catálogo ni en Flexo. Por favor, ingresa los datos manualmente abajo.</span>
           `;
         }
       }
@@ -9466,6 +9658,8 @@
         if (area === 'Flexo') {
           document.getElementById('bobina-flexo-inputs').style.display = 'block';
           document.getElementById('bobina-bolsas-lookup').style.display = 'none';
+          populateBobinasDatalist();
+          onFlexoRolloInput();
           document.getElementById('controls-flexo').style.display = 'grid';
           document.getElementById('controls-bolsas').style.display = 'none';
           document.getElementById('controls-carga').style.display = 'none';
@@ -9689,7 +9883,7 @@
             return;
           }
 
-          bobinaObj = state.bobinas.find(b => String(b?.numero_rollo || '').toLowerCase() === rollo.toLowerCase());
+          bobinaObj = findBobinaByNumber(rollo);
           if (!bobinaObj) {
             bobinaObj = {
               id: Date.now(),
@@ -9702,7 +9896,16 @@
               estado_bobina: 'Impreso'
             };
           } else {
-            bobinaObj.estado_bobina = 'Impreso';
+            bobinaObj = {
+              ...bobinaObj,
+              numero_rollo: bobinaObj.numero_rollo || rollo,
+              marca_especificaciones: marca || bobinaObj.marca_especificaciones,
+              ancho_bobina: ancho || bobinaObj.ancho_bobina,
+              gramaje: gramaje || bobinaObj.gramaje,
+              fecha_produccion_bobina: fecha || bobinaObj.fecha_produccion_bobina,
+              porcentaje_humedad: !isNaN(humedad) ? humedad : bobinaObj.porcentaje_humedad,
+              estado_bobina: 'Impreso'
+            };
           }
           await saveBobina(bobinaObj);
         } else {
@@ -9711,7 +9914,7 @@
             showToast('Escriba el número de rollo.', 'danger');
             return;
           }
-          bobinaObj = state.bobinas.find(b => String(b.numero_rollo || '').trim().toLowerCase() === rolloVal.toLowerCase());
+          bobinaObj = findBobinaByNumber(rolloVal);
           
           if (!bobinaObj) {
             const inspMatch = state.inspecciones.find(i => String(i.numero_rollo || '').trim().toLowerCase() === rolloVal.toLowerCase());
@@ -9915,6 +10118,7 @@
         
         if (area === 'Flexo') {
           document.getElementById('flexo-bobina-rollo').value = '';
+          onFlexoRolloInput();
           document.getElementById('flexo-bobina-marca').value = ''; document.getElementById('flexo-bobina-marca-otro').value = ''; toggleMarcaOtro('flexo-bobina-marca');
           document.getElementById('flexo-bobina-ancho').value = '80';
           document.getElementById('flexo-bobina-gramaje').value = '90';
@@ -10018,29 +10222,71 @@
         }
       }
 
+      let invDisplayLimit = 100;
+
       function renderInventario() {
-        const filterRollo = document.getElementById('inv-filter-rollo').value.trim().toLowerCase();
-        const filterImpresor = document.getElementById('inv-filter-impresor').value.trim().toLowerCase();
-        const filterFecha = document.getElementById('inv-filter-fecha').value;
+        const filterRollo = (document.getElementById('inv-filter-rollo')?.value || '').trim().toLowerCase();
+        const filterImpresor = (document.getElementById('inv-filter-impresor')?.value || '').trim().toLowerCase();
+        const filterFecha = document.getElementById('inv-filter-fecha')?.value || '';
 
         const tbody = document.getElementById('inv-table-body');
+        const summaryBar = document.getElementById('inv-summary-bar');
+        const loadMoreWrap = document.getElementById('inv-load-more-wrap');
+        if (!tbody) return;
         tbody.innerHTML = '';
 
-        const filtered = state.bobinas.filter(b => {
-          const matchRollo = b.numero_rollo.toLowerCase().includes(filterRollo);
-          
-          // Buscar datos de impresión (Flexo)
-          const flexoInsp = state.inspecciones.find(i => i.bobina_id === b.id && i.area === 'Flexo');
-          const impresor = flexoInsp ? flexoInsp.operador.toLowerCase() : '';
-          const matchImpresor = impresor.includes(filterImpresor);
-
-          const impFecha = flexoInsp ? flexoInsp.fecha_registro.split(' ')[0] : '';
-          const matchFecha = filterFecha ? impFecha === filterFecha : true;
-
-          return matchRollo && matchImpresor && matchFecha;
+        // Indexar inspecciones de Flexo una sola vez para búsqueda O(1)
+        const flexoByBobinaId = new Map();
+        const flexoByRolloKey = new Map();
+        (state.inspecciones || []).forEach(i => {
+          if (i && i.area === 'Flexo') {
+            if (i.bobina_id && !flexoByBobinaId.has(String(i.bobina_id))) flexoByBobinaId.set(String(i.bobina_id), i);
+            const rk = normRolloLookupKey(i.numero_rollo);
+            if (rk && !flexoByRolloKey.has(rk)) flexoByRolloKey.set(rk, i);
+          }
         });
 
-        if (filtered.length === 0) {
+        const filterNorm = normRolloLookupKey(filterRollo).toLowerCase();
+
+        const filtered = (state.bobinas || []).filter(b => {
+          if (!b) return false;
+          const numStr = String(b.numero_rollo || b.numero_bobina || '').toLowerCase();
+          const remStr = String(b.remision || '').toLowerCase();
+          const papelStr = String(b.tipo_papel || b.marca_especificaciones || '').toLowerCase();
+          const matchRollo = !filterRollo ||
+            numStr.includes(filterRollo) ||
+            (filterNorm && normRolloLookupKey(numStr).toLowerCase().includes(filterNorm)) ||
+            remStr.includes(filterRollo) ||
+            papelStr.includes(filterRollo);
+          if (!matchRollo) return false;
+
+          const flexoInsp = flexoByBobinaId.get(String(b.id)) || flexoByRolloKey.get(normRolloLookupKey(b.numero_rollo));
+          if (filterImpresor) {
+            const impresor = flexoInsp ? String(flexoInsp.operador || '').toLowerCase() : '';
+            if (!impresor.includes(filterImpresor)) return false;
+          }
+          if (filterFecha) {
+            const impFecha = flexoInsp ? String(flexoInsp.fecha_registro || '').split(' ')[0] : '';
+            const prodFecha = String(b.fecha_produccion_bobina || '').split(' ')[0];
+            if (impFecha !== filterFecha && prodFecha !== filterFecha) return false;
+          }
+          return true;
+        });
+
+        const totalFiltered = filtered.length;
+        const visibleList = filtered.slice(0, invDisplayLimit);
+
+        if (summaryBar) {
+          summaryBar.innerHTML = `
+            <span>📦 Mostrando <strong>${visibleList.length}</strong> de <strong>${totalFiltered.toLocaleString()}</strong> rollos${filterRollo || filterImpresor || filterFecha ? ' (filtrados)' : ''} &bull; Total en catálogo: <strong>${(state.bobinas || []).length.toLocaleString()}</strong></span>
+            <span style="font-size: 0.78rem; color: #0369a1;">💡 Tip: Puedes buscar por número de lote, remisión, LINER o MEDIUM</span>
+          `;
+        }
+        if (loadMoreWrap) {
+          loadMoreWrap.style.display = totalFiltered > visibleList.length ? 'block' : 'none';
+        }
+
+        if (visibleList.length === 0) {
           tbody.innerHTML = `
             <tr>
               <td colspan="5" style="padding: 2rem; text-align: center; color: var(--text-muted); font-style: italic;">
@@ -10051,13 +10297,14 @@
           return;
         }
 
-        filtered.forEach(b => {
-          const flexoInsp = state.inspecciones.find(i => i.bobina_id === b.id && i.area === 'Flexo');
+        const frag = document.createDocumentFragment();
+        visibleList.forEach(b => {
+          const flexoInsp = flexoByBobinaId.get(String(b.id)) || flexoByRolloKey.get(normRolloLookupKey(b.numero_rollo));
           const impresorHtml = flexoInsp
             ? `<div>
                 <div>👤 ${flexoInsp.operador} (Máq: ${flexoInsp.maquina})</div>
                 <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;">
-                  📅 Impreso: ${flexoInsp.fecha_registro.split(' ')[0]}
+                  📅 Impreso: ${String(flexoInsp.fecha_registro || '').split(' ')[0]}
                 </div>
                </div>`
             : `<span style="font-style: italic; color: var(--text-muted); font-size: 0.8rem;">Sin auditoría en Flexo</span>`;
@@ -10074,30 +10321,33 @@
           const tr = document.createElement('tr');
           tr.style.borderBottom = '1px solid var(--border-color)';
           tr.style.fontSize = '0.9rem';
+          const safeId = String(b.id).replace(/'/g, "\\'");
           tr.innerHTML = `
-            <td style="padding: 12px 8px; font-weight: 700; color: var(--color-primary-light);">${b.numero_rollo}</td>
+            <td style="padding: 12px 8px; font-weight: 700; color: var(--color-primary-light); white-space: nowrap;">
+              ${b.numero_rollo}
+              ${b.remision ? `<div style="font-size:0.72rem; font-weight:600; color:#64748b;">Rem: ${b.remision}</div>` : ''}
+            </td>
             <td style="padding: 12px 8px;">
-              <div style="font-weight: 600;">${b.marca_especificaciones}</div>
-              <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;">
-                Ancho: ${b.ancho_bobina}cm | Gramaje: ${b.gramaje}g | Humedad: ${b.porcentaje_humedad !== null && b.porcentaje_humedad !== undefined && !isNaN(b.porcentaje_humedad) ? b.porcentaje_humedad + '%' : 'N/A'}
-              </div>
+              <div style="font-weight: 700; color: var(--text-main);">${b.marca_especificaciones || b.tipo_papel || 'General'}</div>
+              ${renderBobinaMillParamsHtml(b, true)}
             </td>
             <td style="padding: 12px 8px;">${impresorHtml}</td>
-            <td style="padding: 12px 8px; font-size: 0.8rem; color: var(--text-muted);">${b.fecha_produccion_bobina || 'Desconocida'}</td>
+            <td style="padding: 12px 8px; font-size: 0.8rem; color: var(--text-muted); white-space: nowrap;">${b.fecha_produccion_bobina || 'Desconocida'}</td>
             <td style="padding: 12px 8px;">
-              <select onchange="updateRolloEstado(${b.id}, this.value)" style="padding: 6px 12px; border-radius: 4px; border: 1px solid var(--border-color); font-size: 0.85rem; cursor: pointer; ${selectStyle}">
+              <select onchange="updateRolloEstado('${safeId}', this.value)" style="padding: 6px 12px; border-radius: 4px; border: 1px solid var(--border-color); font-size: 0.85rem; cursor: pointer; ${selectStyle}">
                 <option value="Sin Imprimir" ${estado === 'Sin Imprimir' ? 'selected' : ''}>Sin Imprimir 📄</option>
                 <option value="Impreso" ${estado === 'Impreso' ? 'selected' : ''}>Impreso 🎨</option>
                 <option value="Utilizado" ${estado === 'Utilizado' ? 'selected' : ''}>Utilizado 📉</option>
               </select>
             </td>
           `;
-          tbody.appendChild(tr);
+          frag.appendChild(tr);
         });
+        tbody.appendChild(frag);
       }
 
       async function updateRolloEstado(id, nuevoEstado) {
-        const updatedBobina = state.bobinas.find(b => b.id === id);
+        const updatedBobina = state.bobinas.find(b => String(b.id) === String(id));
         if (updatedBobina) {
           updatedBobina.estado_bobina = nuevoEstado;
           await saveBobina(updatedBobina);
@@ -10111,7 +10361,7 @@
         const rollo = document.getElementById('add-inv-rollo').value.trim();
         const marca = document.getElementById('add-inv-marca').value.trim();
         const ancho = parseFloat(document.getElementById('add-inv-ancho').value);
-        const gramaje = parseInt(document.getElementById('add-inv-gramaje').value);
+        const gramaje = parseFloat(document.getElementById('add-inv-gramaje').value);
         const humedadVal = document.getElementById('add-inv-humedad').value;
         const humedad = humedadVal !== '' ? parseFloat(humedadVal) : null;
         const fecha = document.getElementById('add-inv-fecha').value;
@@ -10119,16 +10369,26 @@
         const noFecha = document.getElementById('add-inv-no-fecha')?.checked;
 
         if (!rollo || !marca || isNaN(ancho) || isNaN(gramaje) || (!noHumedad && (humedad === null || isNaN(humedad))) || (!noFecha && !fecha)) {
-          showToast('Por favor completa todos los campos del rollo.', 'danger');
+          showToast('Por favor completa todos los campos obligatorios del rollo.', 'danger');
           return;
         }
 
-        // Validar si ya existe el rollo
-        const existe = state.bobinas.some(b => b.numero_rollo.toLowerCase() === rollo.toLowerCase());
+        const existe = findBobinaByNumber(rollo);
         if (existe) {
           showToast('El número de rollo ya existe en el inventario.', 'danger');
           return;
         }
+
+        const readOptNum = (id) => {
+          const v = document.getElementById(id)?.value;
+          if (v === undefined || v === null || String(v).trim() === '') return undefined;
+          const n = parseFloat(v);
+          return isNaN(n) ? undefined : n;
+        };
+        const readOptStr = (id) => {
+          const v = (document.getElementById(id)?.value || '').trim();
+          return v || undefined;
+        };
 
         const newBobina = {
           id: Date.now(),
@@ -10136,15 +10396,30 @@
           marca_especificaciones: marca,
           ancho_bobina: ancho,
           gramaje: gramaje,
+          peso_base: gramaje,
           fecha_produccion_bobina: noFecha ? '' : fecha,
           porcentaje_humedad: noHumedad ? null : humedad,
-          estado_bobina: 'Sin Imprimir'
+          estado_bobina: 'Sin Imprimir',
+          remision: readOptStr('add-inv-remision'),
+          tipo_papel: readOptStr('add-inv-tipo-papel') || marca,
+          mullen: readOptNum('add-inv-mullen'),
+          tension_dm: readOptNum('add-inv-tension-dm'),
+          tension_cm: readOptNum('add-inv-tension-cm'),
+          rasgado_dm: readOptNum('add-inv-rasgado-dm'),
+          rasgado_cm: readOptNum('add-inv-rasgado-cm'),
+          cobb: readOptNum('add-inv-cobb'),
+          calibre: readOptNum('add-inv-calibre'),
+          poro: readOptNum('add-inv-poro'),
+          cfc: readOptNum('add-inv-cfc'),
+          rct: readOptNum('add-inv-rct'),
+          gota: readOptNum('add-inv-gota'),
+          cmt: readOptNum('add-inv-cmt')
         };
+        Object.keys(newBobina).forEach(k => { if (newBobina[k] === undefined) delete newBobina[k]; });
 
         await saveBobina(newBobina);
-        showToast('Rollo sin imprimir guardado en inventario.', 'success');
+        showToast('Rollo guardado en inventario con su ficha técnica.', 'success');
 
-        // Resetear form
         document.getElementById('form-add-rollo').reset();
         document.getElementById('add-inv-fecha').value = new Date().toISOString().split('T')[0];
 
@@ -11681,6 +11956,17 @@
                 <div><span style="color:#64748b; font-size:0.85rem;">Resultado:</span> <strong style="display:block; color:${(insp.resultado==='Rechazado' || insp.carga_resultado==='Falla') ? '#dc2626':'#15803d'}">${insp.resultado || insp.carga_resultado || '-'}</strong></div>
             </div>
          </div>`;
+
+         const linkedBob = (insp.bobina_id && (state.bobinas || []).find(b => b && String(b.id) === String(insp.bobina_id))) || findBobinaByNumber(insp.numero_rollo);
+         if (linkedBob) {
+            const millHtml = renderBobinaMillParamsHtml(linkedBob, false);
+            if (millHtml) {
+              html += `<div style="background:#f0fdf4; border:1px solid #86efac; border-radius:8px; padding:12px 15px; margin-bottom:10px;">
+                <div style="font-size:0.82rem; font-weight:800; color:#15803d; margin-bottom:4px;">📋 Información de Rollo / Bobina — Lote ${linkedBob.numero_rollo} ${linkedBob.fecha_produccion_bobina ? `(Molino: ${linkedBob.fecha_produccion_bobina})` : ''}</div>
+                ${millHtml}
+              </div>`;
+            }
+         }
 
          if (insp.resultado === 'Rechazado' || insp.carga_resultado === 'Falla' || insp.descripcion_defecto || insp.accion_correctiva) {
             html += `<div style="background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:12px 15px; margin-bottom:10px; display:grid; gap:8px;">

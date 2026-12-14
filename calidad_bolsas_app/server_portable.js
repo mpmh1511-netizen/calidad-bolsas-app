@@ -6,6 +6,154 @@ import { URL } from 'url';
 const PORT = process.env.PORT || 8080;
 const FILE_PATH = path.join(process.cwd(), 'app_portable.html');
 const DB_PATH = path.join(process.cwd(), 'db.json');
+const MILL_CATALOG_PATH = path.join(process.cwd(), 'rollos_molino.json');
+
+const MILL_PARAM_KEYS = [
+  'remision', 'tipo_papel', 'categoria_papel', 'peso_base', 'porcentaje_humedad',
+  'mullen', 'tension_dm', 'tension_cm', 'rasgado_dm', 'rasgado_cm', 'cobb',
+  'calibre', 'poro', 'cfc', 'rct', 'gota', 'cmt', 'origen_molino'
+];
+
+function normRolloKey(val) {
+  return String(val || '').trim().toUpperCase().replace(/^(DR|R-|B-|L-)/, '').replace(/^0+/, '');
+}
+
+let MILL_CATALOG_LIST = [];
+const MILL_CATALOG_BY_KEY = new Map();
+try {
+  if (fs.existsSync(MILL_CATALOG_PATH)) {
+    const raw = fs.readFileSync(MILL_CATALOG_PATH, 'utf-8');
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      MILL_CATALOG_LIST = parsed;
+      for (const r of parsed) {
+        const key = normRolloKey(r.numero_rollo || r.numero_bobina);
+        if (key) MILL_CATALOG_BY_KEY.set(key, r);
+      }
+      console.log(`Catálogo de molino cargado: ${MILL_CATALOG_LIST.length} rollos.`);
+    }
+  }
+} catch (e) {
+  console.warn('Aviso: no se pudo cargar rollos_molino.json:', e.message || e);
+}
+
+async function fetchAllBobinasFromSupabase() {
+  const all = [];
+  let offset = 0;
+  const pageSize = 1000;
+  for (let page = 0; page < 8; page++) {
+    const chunk = await supabaseRequest(`bobinas?select=*&order=id.desc&limit=${pageSize}&offset=${offset}`);
+    if (!chunk) {
+      return page === 0 ? null : all;
+    }
+    all.push(...chunk);
+    if (chunk.length < pageSize) break;
+    offset += pageSize;
+  }
+  return all;
+}
+
+function mapBobinasList(list) {
+  const cachedInsp = apiCache.inspecciones.data;
+  const usedRollos = new Set();
+  const printedRollos = new Set();
+  if (Array.isArray(cachedInsp)) {
+    cachedInsp.forEach(d => {
+      const rNum = String(d.numero_rollo || '').trim().toLowerCase();
+      const rKey = normRolloKey(d.numero_rollo);
+      const bId = String(d.bobina_id || '').trim();
+      const area = d.area || '';
+      if (area === 'Nanjang' || area === 'Con Asa') {
+        if (rNum) usedRollos.add(rNum);
+        if (rKey) usedRollos.add('k:' + rKey);
+        if (bId) usedRollos.add('id:' + bId);
+      } else if (area === 'Flexo') {
+        if (rNum) printedRollos.add(rNum);
+        if (rKey) printedRollos.add('k:' + rKey);
+        if (bId) printedRollos.add('id:' + bId);
+      }
+    });
+  }
+
+  const seenKeys = new Set();
+  const mapped = (list || []).map(b => {
+    const num = b.numero_rollo || b.numero_bobina || '';
+    const numLow = String(num).trim().toLowerCase();
+    const normKey = normRolloKey(num);
+    if (normKey) seenKeys.add(normKey);
+    const idKey = 'id:' + String(b.id).trim();
+
+    let extraMeta = {};
+    let humedad = b.porcentaje_humedad;
+    let estadoGuardado = b.estado_bobina;
+    if (b.area === 'Sin Imprimir' || b.area === 'Impreso' || b.area === 'Utilizado') {
+      estadoGuardado = b.area;
+    }
+    if (typeof b.metros === 'string') {
+      const mTrim = b.metros.trim();
+      if (mTrim.startsWith('{')) {
+        try {
+          extraMeta = JSON.parse(mTrim) || {};
+          if (extraMeta.porcentaje_humedad !== undefined && extraMeta.porcentaje_humedad !== null && extraMeta.porcentaje_humedad !== '') {
+            humedad = parseFloat(extraMeta.porcentaje_humedad);
+          }
+          if (extraMeta.estado_bobina && !estadoGuardado) {
+            estadoGuardado = extraMeta.estado_bobina;
+          }
+        } catch (_) {}
+      } else if (mTrim.includes('|')) {
+        const parts = mTrim.split('|');
+        if (parts[1] !== undefined && parts[1] !== '') humedad = parseFloat(parts[1]);
+        if (parts[2]) estadoGuardado = parts[2];
+      }
+    }
+
+    // Enriquecer con catálogo de molino si el lote coincide (incluyendo prefijos DR000...)
+    const millSeed = normKey ? MILL_CATALOG_BY_KEY.get(normKey) : null;
+    const mergedMill = millSeed ? { ...millSeed, ...extraMeta } : extraMeta;
+
+    if ((humedad === undefined || humedad === null || isNaN(humedad)) && mergedMill.porcentaje_humedad !== undefined) {
+      humedad = parseFloat(mergedMill.porcentaje_humedad);
+    }
+
+    const isUsed = usedRollos.has(numLow) || (normKey && usedRollos.has('k:' + normKey)) || usedRollos.has(idKey);
+    const isPrinted = printedRollos.has(numLow) || (normKey && printedRollos.has('k:' + normKey)) || printedRollos.has(idKey);
+
+    if (!estadoGuardado) {
+      estadoGuardado = isUsed ? 'Utilizado' : (isPrinted ? 'Impreso' : 'Sin Imprimir');
+    } else if (estadoGuardado !== 'Utilizado' && isUsed) {
+      estadoGuardado = 'Utilizado';
+    }
+
+    const anchoVal = Number(b.ancho_bobina || b.ancho || mergedMill.ancho_bobina || 0) || 80;
+    const gramajeVal = Number(b.gramaje || mergedMill.peso_base || mergedMill.gramaje || 0) || 90;
+
+    return {
+      ...mergedMill,
+      ...b,
+      id: b.id,
+      numero_rollo: num,
+      numero_bobina: num,
+      ancho_bobina: anchoVal,
+      marca_especificaciones: b.marca_especificaciones || b.proveedor || mergedMill.tipo_papel || '',
+      gramaje: gramajeVal,
+      peso_base: mergedMill.peso_base !== undefined ? mergedMill.peso_base : gramajeVal,
+      porcentaje_humedad: (humedad !== undefined && humedad !== null && !isNaN(humedad)) ? humedad : 5.0,
+      fecha_produccion_bobina: b.fecha_produccion_bobina || b.fecha || mergedMill.fecha_produccion_bobina || new Date().toISOString().split('T')[0],
+      estado_bobina: estadoGuardado
+    };
+  });
+
+  // Asegurar que ningún rollo del catálogo de molino falte aunque no esté aún en Supabase
+  for (const r of MILL_CATALOG_LIST) {
+    const k = normRolloKey(r.numero_rollo);
+    if (k && !seenKeys.has(k)) {
+      mapped.push({ ...r });
+      seenKeys.add(k);
+    }
+  }
+  return mapped;
+}
 
 // --- CONFIGURACIÓN SUPABASE EN LA NUBE ---
 const SUPABASE_URL = 'https://mowuawcmedfcmbtmeodg.supabase.co/rest/v1';
@@ -289,74 +437,15 @@ const server = http.createServer(async (req, res) => {
     if (method === 'GET') {
       let mapped = getCached('bobinas');
       if (!mapped) {
-        let list = await supabaseRequest('bobinas?select=*&order=id.desc&limit=500');
+        let list = await fetchAllBobinasFromSupabase();
         if (!list) {
           const db = readDb();
+          mapped = mapBobinasList(db.bobinas || []);
           res.writeHead(200, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify(db.bobinas || []));
+          res.end(JSON.stringify(mapped));
           return;
         }
-
-        // Reutilizar caché de inspecciones en memoria para no descargar 800 fotos base64 en cada consulta de bobinas
-        const cachedInsp = apiCache.inspecciones.data;
-        const usedRollos = new Set();
-        const printedRollos = new Set();
-        if (Array.isArray(cachedInsp)) {
-          cachedInsp.forEach(d => {
-            const rNum = String(d.numero_rollo || '').trim().toLowerCase();
-            const bId = String(d.bobina_id || '').trim();
-            const area = d.area || '';
-            if (area === 'Nanjang' || area === 'Con Asa') {
-              if (rNum) usedRollos.add(rNum);
-              if (bId) usedRollos.add('id:' + bId);
-            } else if (area === 'Flexo') {
-              if (rNum) printedRollos.add(rNum);
-              if (bId) printedRollos.add('id:' + bId);
-            }
-          });
-        }
-        
-        mapped = list.map(b => {
-          const num = b.numero_rollo || b.numero_bobina || '';
-          const numLow = String(num).trim().toLowerCase();
-          const idKey = 'id:' + String(b.id).trim();
-          
-          let humedad = b.porcentaje_humedad;
-          let estadoGuardado = b.estado_bobina;
-          if (b.area === 'Sin Imprimir' || b.area === 'Impreso' || b.area === 'Utilizado') {
-            estadoGuardado = b.area;
-          }
-          if (typeof b.metros === 'string' && b.metros.includes('|')) {
-            const parts = b.metros.split('|');
-            if (parts[1] !== undefined && parts[1] !== '') humedad = parseFloat(parts[1]);
-            if (parts[2]) estadoGuardado = parts[2];
-          }
-
-          if (!estadoGuardado) {
-            if (usedRollos.has(numLow) || usedRollos.has(idKey)) {
-              estadoGuardado = 'Utilizado';
-            } else if (printedRollos.has(numLow) || printedRollos.has(idKey)) {
-              estadoGuardado = 'Impreso';
-            } else {
-              estadoGuardado = 'Sin Imprimir';
-            }
-          } else if (estadoGuardado !== 'Utilizado' && (usedRollos.has(numLow) || usedRollos.has(idKey))) {
-            estadoGuardado = 'Utilizado';
-          }
-
-          return {
-            ...b,
-            id: b.id,
-            numero_rollo: num,
-            numero_bobina: num,
-            ancho_bobina: b.ancho_bobina || b.ancho || 80,
-            marca_especificaciones: b.marca_especificaciones || b.proveedor || '',
-            gramaje: b.gramaje || 90,
-            porcentaje_humedad: (humedad !== undefined && humedad !== null && !isNaN(humedad)) ? humedad : 5.0,
-            fecha_produccion_bobina: b.fecha_produccion_bobina || b.fecha || new Date().toISOString().split('T')[0],
-            estado_bobina: estadoGuardado
-          };
-        });
+        mapped = mapBobinasList(list);
         setCached('bobinas', mapped);
       }
 
@@ -383,21 +472,41 @@ const server = http.createServer(async (req, res) => {
         const num = (newBobina.numero_rollo || newBobina.numero_bobina || '').trim();
         const idStr = String(newBobina.id || Date.now());
         const estado = newBobina.estado_bobina || 'Sin Imprimir';
-        const hum = (newBobina.porcentaje_humedad !== undefined && newBobina.porcentaje_humedad !== null) ? newBobina.porcentaje_humedad : '';
+        const hum = (newBobina.porcentaje_humedad !== undefined && newBobina.porcentaje_humedad !== null && newBobina.porcentaje_humedad !== '') ? newBobina.porcentaje_humedad : null;
+
+        // Conservar parámetros de molino existentes del catálogo o del payload
+        const millSeed = MILL_CATALOG_BY_KEY.get(normRolloKey(num)) || {};
+        const mergedMeta = {};
+        for (const k of MILL_PARAM_KEYS) {
+          if (newBobina[k] !== undefined && newBobina[k] !== null && newBobina[k] !== '') {
+            mergedMeta[k] = newBobina[k];
+          } else if (millSeed[k] !== undefined && millSeed[k] !== null && millSeed[k] !== '') {
+            mergedMeta[k] = millSeed[k];
+          }
+        }
+        if (hum !== null) mergedMeta.porcentaje_humedad = hum;
+        mergedMeta.estado_bobina = estado;
+
+        const hasMillMeta = Object.keys(mergedMeta).some(k => k !== 'porcentaje_humedad' && k !== 'estado_bobina');
+        const metrosPayload = hasMillMeta
+          ? JSON.stringify(mergedMeta)
+          : `1000|${hum !== null ? hum : ''}|${estado}`;
         
         const itemToSave = {
           id: idStr,
           numero_bobina: num,
-          proveedor: newBobina.marca_especificaciones || newBobina.proveedor || '',
-          ancho: String(newBobina.ancho_bobina || newBobina.ancho || '80'),
-          gramaje: String(newBobina.gramaje || '90'),
-          metros: `1000|${hum}|${estado}`,
+          proveedor: newBobina.marca_especificaciones || newBobina.proveedor || mergedMeta.tipo_papel || '',
+          ancho: String(newBobina.ancho_bobina || newBobina.ancho || millSeed.ancho_bobina || '80'),
+          gramaje: String(newBobina.gramaje || mergedMeta.peso_base || '90'),
+          metros: metrosPayload,
           area: estado,
-          fecha: newBobina.fecha_produccion_bobina || new Date().toISOString().split('T')[0],
+          fecha: newBobina.fecha_produccion_bobina || millSeed.fecha_produccion_bobina || new Date().toISOString().split('T')[0],
           usuario: newBobina.usuario || 'Inspector'
         };
 
         const responseItem = {
+          ...millSeed,
+          ...mergedMeta,
           ...newBobina,
           id: itemToSave.id,
           numero_rollo: num,
@@ -406,14 +515,19 @@ const server = http.createServer(async (req, res) => {
         };
 
         if (Array.isArray(apiCache.bobinas.data)) {
-          const cIdx = apiCache.bobinas.data.findIndex(x => String(x.id) === String(responseItem.id) || String(x.numero_rollo || '').toLowerCase() === num.toLowerCase());
-          if (cIdx >= 0) apiCache.bobinas.data[cIdx] = responseItem;
+          const normNum = normRolloKey(num);
+          const cIdx = apiCache.bobinas.data.findIndex(x =>
+            String(x.id) === String(responseItem.id) ||
+            String(x.numero_rollo || '').toLowerCase() === num.toLowerCase() ||
+            (normNum && normRolloKey(x.numero_rollo) === normNum)
+          );
+          if (cIdx >= 0) apiCache.bobinas.data[cIdx] = { ...apiCache.bobinas.data[cIdx], ...responseItem };
           else apiCache.bobinas.data.unshift(responseItem);
           apiCache.bobinas.ts = Date.now();
         }
         const db = readDb();
         const idx = db.bobinas.findIndex(x => String(x.id) === String(responseItem.id) || String(x.numero_rollo || '').toLowerCase() === num.toLowerCase());
-        if (idx >= 0) db.bobinas[idx] = responseItem;
+        if (idx >= 0) db.bobinas[idx] = { ...db.bobinas[idx], ...responseItem };
         else db.bobinas.unshift(responseItem);
         writeDb(db);
 
@@ -967,19 +1081,23 @@ async function warmupSupabaseCache() {
   try {
     console.log('Precargando caché desde Supabase...');
     const [bob, insp, pers, tar, emb] = await Promise.all([
-      supabaseRequest('bobinas?select=*&order=id.desc&limit=500'),
+      fetchAllBobinasFromSupabase(),
       supabaseRequest('inspecciones?select=datos&order=id.desc&limit=600'),
       supabaseRequest('personal?select=*&order=id.desc&limit=500'),
       supabaseRequest('bolsas?select=*&maquina=neq.__EMBARQUE__&order=id.desc&limit=600'),
       supabaseRequest('bolsas?select=*&maquina=eq.__EMBARQUE__&order=id.desc&limit=500')
     ]);
-    if (Array.isArray(bob)) {
-      setCached('bobinas', bob.map(item => item.datos || item));
-      console.log(`Caché bobinas: ${bob.length}`);
-    }
     if (Array.isArray(insp)) {
       setCached('inspecciones', insp.map(item => item.datos || item).filter(Boolean));
       console.log(`Caché inspecciones: ${insp.length}`);
+    }
+    if (Array.isArray(bob)) {
+      const mappedBob = mapBobinasList(bob);
+      setCached('bobinas', mappedBob);
+      console.log(`Caché bobinas: ${mappedBob.length}`);
+    } else if (MILL_CATALOG_LIST.length > 0) {
+      setCached('bobinas', mapBobinasList([]));
+      console.log(`Caché bobinas (catálogo molino): ${apiCache.bobinas.data.length}`);
     }
     if (Array.isArray(pers)) {
       setCached('personal', pers.map(item => {
