@@ -2067,16 +2067,33 @@
 
               <div id="bobina-bolsas-lookup" style="display: none;">
                 <h3 style="margin-bottom: 1rem; font-size: 1.1rem; color: var(--color-primary);">🔍 Datos de Bobina Activa</h3>
-                <div class="form-grid" style="grid-template-columns: 1fr 2fr;">
+                <div class="form-grid" style="grid-template-columns: 1fr 1fr 1.6fr;">
                   <div class="form-group">
                     <label>Escribir Número de Rollo</label>
-                    <input type="text" id="bolsas-bobina-rollo" class="form-control" placeholder="Escribe el rollo (Ej. B-8090)..." list="bobinas-datalist" oninput="onBolsasRolloInput()" />
+                    <input type="text" id="bolsas-bobina-rollo" class="form-control" placeholder="Escribe el rollo (Ej. 8428408)..." list="bobinas-datalist" oninput="onBolsasRolloInput()" />
                     <datalist id="bobinas-datalist"></datalist>
                     <datalist id="operadores-datalist"></datalist>
                   </div>
+                  <div class="form-group">
+                    <label style="color: var(--color-primary); font-weight: 700;">Marca / Cliente de la Bolsa *</label>
+                    <select id="bolsas-marca-principal" class="form-control" onchange="toggleMarcaOtro('bolsas-marca-principal'); autoValidateBolsasMeasurements()">
+                      <option value="">Selecciona la marca...</option>
+                      <option value="WALMART">WALMART</option>
+                      <option value="TARGET">TARGET</option>
+                      <option value="SUBWAY">SUBWAY</option>
+                      <option value="KROGER">KROGER</option>
+                      <option value="BSK">BSK</option>
+                      <option value="KOHLS">KOHLS</option>
+                      <option value="MENARDS">MENARDS</option>
+                      <option value="MCDONALDS SMALL">MCDONALDS SMALL</option>
+                      <option value="MCDONALDS LARGE">MCDONALDS LARGE</option>
+                      <option value="OTRO">OTRO (Escribir manual)</option>
+                    </select>
+                    <input type="text" id="bolsas-marca-principal-otro" class="form-control" placeholder="Escribe la marca..." style="display: none; margin-top: 5px;" oninput="autoValidateBolsasMeasurements()" />
+                  </div>
                   <div class="form-group" style="justify-content: flex-end;">
                     <div id="bolsas-bobina-info-box" style="padding: 12px; border-radius: var(--border-radius-md); font-size: 0.85rem; height: 100%; display: flex; align-items: center; border: 1px solid var(--border-color); background: #fafafa;">
-                      <span style="color: var(--text-muted);">Escribe el número de rollo para buscar sus especificaciones técnicas de Flexo.</span>
+                      <span style="color: var(--text-muted);">Escribe el número de rollo para vincular sus parámetros de molino y Flexo.</span>
                     </div>
                   </div>
                 </div>
@@ -2334,6 +2351,9 @@
                       </div>
                     </div>
                   </div>
+                  <div id="b-medidas-spec-guide" style="margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: #f8fafc; border: 1px solid #cbd5e1; font-size: 0.82rem; color: #334155;">
+                    📏 Selecciona una <strong>Marca / Cliente</strong> arriba para ver las medidas oficiales de referencia y validar en tiempo real.
+                  </div>
                 </div>
               </div>
 
@@ -2467,18 +2487,65 @@
 
             <!-- Panel de No Conformidad (aparece inmediatamente al marcar Rechazado) -->
             <div id="defect-panel" class="defect-panel" style="display: none; margin-top: 1.25rem;">
-              <h3 style="color: var(--color-danger); font-size: 1.05rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 6px;">
-                ⚠️ Reportar No Conformidad: ¿Qué pasó y cómo se corrigió?
+              <h3 style="color: var(--color-danger); font-size: 1.05rem; margin-bottom: 0.75rem; display: flex; align-items: center; gap: 6px;">
+                ⚠️ Reportar No Conformidad (Obligatorio detallar defecto, causa y acción correctiva)
               </h3>
               <div class="form-grid" style="grid-template-columns: 1fr;">
                 <div style="display: flex; flex-direction: column; gap: 1rem;">
                   <div class="form-group">
-                    <label style="color: #b91c1c; font-weight: 800;">¿Qué pasó? (Motivo / Defecto detectado) *</label>
-                    <textarea id="defect-desc" rows="3" class="form-control" placeholder="Escribe exactamente qué pasó o qué falla se detectó..."></textarea>
+                    <label style="color: #991b1b; font-weight: 800; margin-bottom: 6px;">1. ¿Qué está mal? (Selecciona el tipo de defecto — obligatorio al menos uno) *</label>
+                    <div id="defect-motivos-grid" style="display: flex; flex-wrap: wrap; gap: 8px;">
+                      <label class="defect-chip" style="display:inline-flex; align-items:center; gap:5px; padding:6px 10px; border-radius:8px; border:1px solid #fca5a5; background:#fff; font-size:0.82rem; font-weight:600; cursor:pointer;">
+                        <input type="checkbox" name="defect-motivo" value="Pegado de fondo" /> Pegado de fondo
+                      </label>
+                      <label class="defect-chip" style="display:inline-flex; align-items:center; gap:5px; padding:6px 10px; border-radius:8px; border:1px solid #fca5a5; background:#fff; font-size:0.82rem; font-weight:600; cursor:pointer;">
+                        <input type="checkbox" name="defect-motivo" value="Pegado de disco" /> Pegado de disco
+                      </label>
+                      <label class="defect-chip" style="display:inline-flex; align-items:center; gap:5px; padding:6px 10px; border-radius:8px; border:1px solid #fca5a5; background:#fff; font-size:0.82rem; font-weight:600; cursor:pointer;">
+                        <input type="checkbox" name="defect-motivo" value="Pegamento lineal" /> Pegamento lineal
+                      </label>
+                      <label class="defect-chip" style="display:inline-flex; align-items:center; gap:5px; padding:6px 10px; border-radius:8px; border:1px solid #fca5a5; background:#fff; font-size:0.82rem; font-weight:600; cursor:pointer;">
+                        <input type="checkbox" name="defect-motivo" value="Rebabas de pegamento" /> Rebabas de pegamento
+                      </label>
+                      <label class="defect-chip" style="display:inline-flex; align-items:center; gap:5px; padding:6px 10px; border-radius:8px; border:1px solid #fca5a5; background:#fff; font-size:0.82rem; font-weight:600; cursor:pointer;">
+                        <input type="checkbox" name="defect-motivo" value="Ruptura / daño de papel" /> Ruptura / daño de papel
+                      </label>
+                      <label class="defect-chip" style="display:inline-flex; align-items:center; gap:5px; padding:6px 10px; border-radius:8px; border:1px solid #fca5a5; background:#fff; font-size:0.82rem; font-weight:600; cursor:pointer;">
+                        <input type="checkbox" name="defect-motivo" value="Defecto de impresión / tinta" /> Defecto de impresión / tinta
+                      </label>
+                      <label class="defect-chip" style="display:inline-flex; align-items:center; gap:5px; padding:6px 10px; border-radius:8px; border:1px solid #fca5a5; background:#fff; font-size:0.82rem; font-weight:600; cursor:pointer;">
+                        <input type="checkbox" name="defect-motivo" value="Registro desfasado" /> Registro desfasado
+                      </label>
+                      <label class="defect-chip" style="display:inline-flex; align-items:center; gap:5px; padding:6px 10px; border-radius:8px; border:1px solid #fca5a5; background:#fff; font-size:0.82rem; font-weight:600; cursor:pointer;">
+                        <input type="checkbox" name="defect-motivo" value="Medidas fuera de rango" /> Medidas fuera de rango
+                      </label>
+                      <label class="defect-chip" style="display:inline-flex; align-items:center; gap:5px; padding:6px 10px; border-radius:8px; border:1px solid #fca5a5; background:#fff; font-size:0.82rem; font-weight:600; cursor:pointer;">
+                        <input type="checkbox" name="defect-motivo" value="Pegado / posición de asa" /> Pegado / posición de asa
+                      </label>
+                      <label class="defect-chip" style="display:inline-flex; align-items:center; gap:5px; padding:6px 10px; border-radius:8px; border:1px solid #fca5a5; background:#fff; font-size:0.82rem; font-weight:600; cursor:pointer;">
+                        <input type="checkbox" name="defect-motivo" value="Pegado / posición de parche" /> Pegado / posición de parche
+                      </label>
+                      <label class="defect-chip" style="display:inline-flex; align-items:center; gap:5px; padding:6px 10px; border-radius:8px; border:1px solid #fca5a5; background:#fff; font-size:0.82rem; font-weight:600; cursor:pointer;">
+                        <input type="checkbox" name="defect-motivo" value="Hot Melt / temperatura" /> Hot Melt / temperatura
+                      </label>
+                      <label class="defect-chip" style="display:inline-flex; align-items:center; gap:5px; padding:6px 10px; border-radius:8px; border:1px solid #fca5a5; background:#fff; font-size:0.82rem; font-weight:600; cursor:pointer;">
+                        <input type="checkbox" name="defect-motivo" value="Gomas de fondo en mal estado" /> Gomas de fondo
+                      </label>
+                      <label class="defect-chip" style="display:inline-flex; align-items:center; gap:5px; padding:6px 10px; border-radius:8px; border:1px solid #fca5a5; background:#fff; font-size:0.82rem; font-weight:600; cursor:pointer;">
+                        <input type="checkbox" name="defect-motivo" value="Falla en prueba de carga" /> Falla en prueba de carga
+                      </label>
+                      <label class="defect-chip" style="display:inline-flex; align-items:center; gap:5px; padding:6px 10px; border-radius:8px; border:1px solid #fca5a5; background:#fff; font-size:0.82rem; font-weight:600; cursor:pointer;">
+                        <input type="checkbox" name="defect-motivo" value="Otro defecto" /> Otro defecto
+                      </label>
+                    </div>
                   </div>
                   <div class="form-group">
-                    <label style="color: #15803d; font-weight: 800;">¿Cómo se corrigió? (Acción correctiva realizada) *</label>
-                    <textarea id="defect-accion" rows="3" class="form-control" placeholder="Escribe cómo se corrigió el problema o qué ajuste se hizo..."></textarea>
+                    <label style="color: #b91c1c; font-weight: 800;">2. ¿Qué provocó el defecto? (Causa raíz — Obligatorio) *</label>
+                    <textarea id="defect-desc" rows="3" class="form-control" placeholder="Explica claramente qué provocó el defecto (ej. Desajuste en rodillo de corte, falta de pegamento en boquilla, variación en tensión del papel...). No se permiten puntos ni texto vacío."></textarea>
+                  </div>
+                  <div class="form-group">
+                    <label style="color: #15803d; font-weight: 800;">3. ¿Cuál fue la acción correctiva aplicada? (Obligatorio) *</label>
+                    <textarea id="defect-accion" rows="3" class="form-control" placeholder="Explica qué ajuste o corrección se aplicó para solucionar el defecto (ej. Se calibró la cuchilla de corte, se limpió boquilla y se verificaron 20 bolsas conformes...)."></textarea>
                   </div>
                 </div>
               </div>
@@ -5528,51 +5595,87 @@
         wrapper.innerHTML = svgHtml;
       }
 
-      function formatInconformidadTexto(i) {
-        if (!i) return 'No conformidad detectada';
-        const customDesc = String(i.descripcion_defecto || '').trim();
-        const obsDesc = String(i.observaciones || '').trim();
+      function formatMedidasResumenHtml(i, compact = false) {
+        if (!i) return '';
+        const hasA = i.medida_ancho !== null && i.medida_ancho !== undefined && i.medida_ancho !== '';
+        const hasL = i.medida_largo !== null && i.medida_largo !== undefined && i.medida_largo !== '';
+        const hasF = i.medida_fuelle !== null && i.medida_fuelle !== undefined && i.medida_fuelle !== '';
+        if (!hasA && !hasL && !hasF) return '';
+
+        const u = i.medidas_unidad === 'cm' ? 'cm' : 'in';
+        const uSym = u === 'cm' ? ' cm' : '"';
+        const aVal = hasA ? `${i.medida_ancho}${uSym}` : '-';
+        const lVal = hasL ? `${i.medida_largo}${uSym}` : '-';
+        const fVal = hasF ? `${i.medida_fuelle}${uSym}` : '-';
+
+        let evalBadge = '';
+        if (typeof evaluateBrandMeasurement === 'function' && hasA && hasL && hasF) {
+          const brand = i.marca_especificaciones || i.marca_cliente || i.marca || '';
+          const ev = evaluateBrandMeasurement(brand, parseFloat(i.medida_ancho), parseFloat(i.medida_largo), parseFloat(i.medida_fuelle), u);
+          if (ev && ev.complete) {
+            const sp = ev.spec;
+            const expStr = u === 'cm'
+              ? `${sp.ancho}×${sp.alto}×${sp.fuelle} cm`
+              : `${(sp.ancho/2.54).toFixed(1)}"×${(sp.alto/2.54).toFixed(1)}"×${(sp.fuelle/2.54).toFixed(1)}"`;
+            evalBadge = ev.ok
+              ? ` <span style="background:#dcfce7; color:#166534; padding:1px 6px; border-radius:4px; font-size:0.72rem; font-weight:700;">✅ OK (${ev.key})</span>`
+              : ` <span style="background:#fee2e2; color:#b91c1c; padding:1px 6px; border-radius:4px; font-size:0.72rem; font-weight:700;">⚠️ Fuera de norma (esp. ${expStr})</span>`;
+          }
+        }
+
+        if (compact) {
+          return `<div style="margin-top:4px; font-size:0.76rem; color:#334155; background:#f8fafc; border:1px solid #e2e8f0; border-radius:5px; padding:3px 7px; display:inline-block;">📏 <strong>Medidas reales:</strong> A: ${aVal} &times; L: ${lVal} &times; F: ${fVal}${evalBadge}</div>`;
+        }
+        return `<div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:10px 14px; margin-bottom:10px;">
+          <div style="font-size:0.78rem; font-weight:800; color:#1d4ed8; text-transform:uppercase; margin-bottom:4px;">📏 Medidas Reales Registradas (${u === 'cm' ? 'Centímetros' : 'Pulgadas'})</div>
+          <div style="font-size:0.95rem; font-weight:700; color:#0f172a;">Ancho: ${aVal} &nbsp;|&nbsp; Largo/Alto: ${lVal} &nbsp;|&nbsp; Fuelle: ${fVal}${evalBadge}</div>
+        </div>`;
+      }
+
+      function getInconformidadMotivosList(i) {
+        if (!i) return [];
+        if (Array.isArray(i.motivos_defecto) && i.motivos_defecto.length > 0) {
+          return i.motivos_defecto;
+        }
+        const motivos = [];
         const hasMedidas = (i.medida_ancho !== null && i.medida_ancho !== undefined && i.medida_ancho !== '') ||
                            (i.medida_largo !== null && i.medida_largo !== undefined && i.medida_largo !== '') ||
                            (i.medida_fuelle !== null && i.medida_fuelle !== undefined && i.medida_fuelle !== '');
-
-        // Si el inspector escribió qué pasó, respetar su texto como motivo principal
-        if (customDesc) {
-          if (i.medidas_dentro_parametro === 0 && hasMedidas && !customDesc.toLowerCase().includes('medida')) {
-            const u = i.medidas_unidad === 'cm' ? 'cm' : 'in';
-            return `${customDesc} (Medidas: A: ${i.medida_ancho||'-'}${u}, L: ${i.medida_largo||'-'}${u}, F: ${i.medida_fuelle||'-'}${u})`;
-          }
-          return customDesc;
-        }
-
-        // Si no escribió descripción manual, construir según los parámetros que realmente fallaron
-        const motivos = [];
         if (i.impresion_correcta === 0) motivos.push('Fallo en Impresión/Tinta');
         if (i.registro_correcto === 0) motivos.push('Fallo en Registro');
-        if (i.medidas_dentro_parametro === 0 && hasMedidas) {
-          const u = i.medidas_unidad === 'cm' ? 'cm' : 'in';
-          motivos.push(`Medidas Fuera de Rango [A: ${i.medida_ancho||'-'}${u}, L: ${i.medida_largo||'-'}${u}, F: ${i.medida_fuelle||'-'}${u}]`);
-        }
-        if (i.pegado_disco === 0) motivos.push('Fallo en Pegado de Disco');
-        if (i.pegado_fondo === 0) motivos.push('Fallo en Pegado de Fondo');
-        if (i.sin_rebabas_pegamento === 0) motivos.push('Rebabas de Pegamento');
-        if (i.sin_ruptura_papel === 0) motivos.push('Ruptura de Papel');
-        if (i.pegamento_lineal === 0) motivos.push('Fallo en Pegamento Lineal');
-        if (i.defecto_impresion === 1) motivos.push('Defecto de Impresión');
-        if (i.pegamiento_suficiente_asa === 0) motivos.push('Pegamento Insuficiente en Asa');
-        if (i.pegamiento_suficiente_parche === 0 || i.pegado_correcto_parche === 0) motivos.push('Fallo en Pegado de Parche');
-        if (i.posicion_asa_correcta === 0) motivos.push('Posición de Asa Incorrecta');
+        if (i.medidas_dentro_parametro === 0 && hasMedidas) motivos.push('Medidas fuera de rango');
+        if (i.pegado_disco === 0) motivos.push('Pegado de disco');
+        if (i.pegado_fondo === 0) motivos.push('Pegado de fondo');
+        if (i.sin_rebabas_pegamento === 0) motivos.push('Rebabas de pegamento');
+        if (i.sin_ruptura_papel === 0) motivos.push('Ruptura de papel');
+        if (i.pegamento_lineal === 0) motivos.push('Pegamento lineal');
+        if (i.defecto_impresion === 1) motivos.push('Defecto de impresión');
+        if (i.pegamiento_suficiente_asa === 0 || i.posicion_asa_correcta === 0) motivos.push('Pegado / posición de asa');
+        if (i.pegamiento_suficiente_parche === 0 || i.pegado_correcto_parche === 0 || i.posicion_parche_correcta === 0) motivos.push('Pegado / posición de parche');
         if (i.aplicacion_hot_melt_correcta === 0 || i.hotmelt_suficiente === 0) motivos.push('Fallo en Hot Melt');
-        if (i.posicion_parche_correcta === 0) motivos.push('Posición de Parche Incorrecta');
-        if (i.integridad_bolsa === 0) motivos.push('Fallo en Integridad de Bolsa');
-        if (i.pva_suficiente === 0) motivos.push('PVA Insuficiente');
-        if (i.pegado_correcto === 0) motivos.push('Fallo en Pegado');
-        if (i.carga_resultado === 'Falla') motivos.push('Falla en Resistencia de Asas');
+        if (i.integridad_bolsa === 0) motivos.push('Integridad de bolsa');
+        if (i.pva_suficiente === 0) motivos.push('PVA insuficiente');
+        if (i.pegado_correcto === 0) motivos.push('Fallo en pegado');
+        if (i.carga_resultado === 'Falla') motivos.push('Falla en prueba de carga');
+        return motivos;
+      }
 
+      function formatInconformidadTexto(i) {
+        if (!i) return 'No conformidad detectada';
+        const motivos = getInconformidadMotivosList(i);
+        const customDesc = String(i.descripcion_defecto || '').trim();
+        const obsDesc = String(i.observaciones || '').trim();
+
+        const parts = [];
         if (motivos.length > 0) {
-          return obsDesc ? `${motivos.join(', ')}. ${obsDesc}` : motivos.join(', ');
+          parts.push(`[${motivos.join(', ')}]`);
         }
-        return obsDesc || 'No conformidad detectada';
+        if (customDesc) {
+          parts.push(customDesc);
+        } else if (obsDesc) {
+          parts.push(obsDesc);
+        }
+        return parts.length > 0 ? parts.join(' — ') : 'No conformidad detectada';
       }
 
       function renderInconformidadesTable(inspections) {
@@ -5595,7 +5698,12 @@
 
         let html = '';
         defectsList.forEach(i => {
-          const defectoTexto = formatInconformidadTexto(i);
+          const motivos = getInconformidadMotivosList(i);
+          const motivosBadges = motivos.length > 0
+            ? `<div style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:4px;">${motivos.map(m => `<span style="background:#fee2e2; color:#991b1b; border:1px solid #fca5a5; padding:1px 6px; border-radius:4px; font-size:0.72rem; font-weight:700;">${m}</span>`).join('')}</div>`
+            : '';
+          const causaTxt = String(i.descripcion_defecto || '').trim();
+          const medidasHtml = formatMedidasResumenHtml(i, true);
 
           const fotoCell = i.foto_url
             ? `<a href="${i.foto_url}" target="_blank" rel="noopener noreferrer" title="Toca para ver foto completa"><img src="${i.foto_url}" style="width: 55px; height: 55px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1; box-shadow: 0 2px 4px rgba(0,0,0,0.1); cursor: pointer;" /></a>`
@@ -5609,7 +5717,11 @@
               <td style="padding: 10px;">${i.operador || '-'}</td>
               <td style="padding: 10px; font-weight: 600; color: #475569;">${i.editado_por || 'Desconocido'}</td>
               <td style="padding: 10px;">${i.numero_rollo || '-'}</td>
-              <td style="padding: 10px; color: #dc2626; font-weight: 600;">${defectoTexto}</td>
+              <td style="padding: 10px; color: #991b1b; font-weight: 600;">
+                ${motivosBadges}
+                <div>${causaTxt || formatInconformidadTexto(i)}</div>
+                ${medidasHtml}
+              </td>
               <td style="padding: 10px; color: #15803d; font-weight: 600;">${i.accion_correctiva || 'Sin acción registrada'}</td>
               <td style="padding: 10px; text-align: center;">${fotoCell}</td>
             </tr>
@@ -5866,6 +5978,7 @@
               : `<span style="background:#fee2e2; color:#dc2626; padding:3px 8px; border-radius:4px; font-weight:800; font-size:0.75rem;">${ins.resultado || ins.carga_resultado || 'Rechazado'}</span>`;
 
             let obs = '';
+            const medidasCompactHtml = formatMedidasResumenHtml(ins, true);
             if (ins.es_prueba_carga === 1) {
               const rawT = String(ins.carga_tipo_prueba || ins.tipo_prueba_carga || '');
               const tLabel = (rawT === 'estatica' || rawT.toLowerCase().includes('est')) ? 'Estática' : 'Dinámica';
@@ -5876,20 +5989,18 @@
               obs = `Prueba Carga (${tLabel} - ${pesoVal} kg)${durTxt}. ` + (ins.descripcion_defecto || ins.observaciones || '');
             } else if (ins.area === 'Flexo') {
               obs = `Impresión: ${ins.impresion_correcta === 1 ? 'OK' : 'Fallo'}. Tintas: ${ins.numero_tintas || 1}. ` + (ins.descripcion_defecto || ins.observaciones || '');
-            } else if (ins.area === 'Nanjang' || ins.area === 'Con Asa') {
-              const u = ins.medidas_unidad === 'cm' ? 'cm' : '"';
-              const hasMed = Boolean(ins.medida_ancho || ins.medida_largo || ins.medida_fuelle);
-              const medStr = hasMed ? `[${ins.medida_ancho||'-'}${u}x${ins.medida_largo||'-'}${u}]` : '';
-              if (!isApproved) {
-                obs = formatInconformidadTexto(ins);
-              } else {
-                obs = (hasMed ? `Medidas OK ${medStr}. ` : '') + (ins.observaciones || '');
-              }
+            } else if (!isApproved) {
+              const motivos = getInconformidadMotivosList(ins);
+              const motivosHtml = motivos.length > 0
+                ? `<div style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:3px;">${motivos.map(m => `<span style="background:#fee2e2; color:#991b1b; border:1px solid #fca5a5; padding:1px 6px; border-radius:4px; font-size:0.7rem; font-weight:700;">${m}</span>`).join('')}</div>`
+                : '';
+              const causaTxt = String(ins.descripcion_defecto || ins.observaciones || '').trim();
+              obs = `${motivosHtml}${causaTxt ? `<div><strong>Causa:</strong> ${causaTxt}</div>` : ''}${medidasCompactHtml}`;
             } else {
-              obs = !isApproved ? formatInconformidadTexto(ins) : (ins.observaciones || '');
+              obs = `${medidasCompactHtml}${ins.observaciones ? `<div style="margin-top:3px;">${ins.observaciones}</div>` : ''}`;
             }
             if (ins.accion_correctiva) {
-              obs += ` | Corrección: ${ins.accion_correctiva}`;
+              obs += `<div style="margin-top:3px; color:#15803d;"><strong>Corrección:</strong> ${ins.accion_correctiva}</div>`;
             }
 
             html += `
@@ -9546,22 +9657,44 @@
         }
       }
 
+      function isMillPaperSpecName(txt) {
+        if (!txt) return false;
+        const u = String(txt).toUpperCase();
+        return u.includes('G/M') || u.includes('LINER') || u.includes('MEDIUM') || u.includes('KRAFT') || u.includes('|') || u.includes('CM');
+      }
+
       function onBolsasRolloInput() {
         const val = document.getElementById('bolsas-bobina-rollo').value.trim();
         const infoBox = document.getElementById('bolsas-bobina-info-box');
         if (!val) {
+          window.currentBobinaBolsas = null;
           infoBox.style.borderColor = 'var(--border-color)';
           infoBox.style.background = '#fafafa';
           infoBox.innerHTML = '<span style="color: var(--text-muted);">Escribe el número de rollo o lote para vincular sus parámetros de molino y Flexo.</span>';
           document.getElementById('bolsas-manual-bobina-section').style.display = 'none';
+          autoValidateBolsasMeasurements();
           return;
         }
         const b = findBobinaByNumber(val);
+        window.currentBobinaBolsas = b || null;
         if (b) {
           const flexoInsp = state.inspecciones.find(i => (i.bobina_id === b.id || normRolloLookupKey(i.numero_rollo) === normRolloLookupKey(b.numero_rollo)) && i.area === 'Flexo');
           const regInfo = flexoInsp
             ? `<span style="color: var(--color-primary); font-size: 0.78rem; font-weight: 600;">📅 Flexo: ${flexoInsp.fecha_registro.split(' ')[0]} &bull; 🖥️ Máq: ${flexoInsp.maquina} &bull; 👤 Op: ${flexoInsp.operador}</span>`
             : `<span style="color: var(--text-muted); font-size: 0.78rem;">📅 Molino: ${b.fecha_produccion_bobina || 'Desconocida'} &bull; (Sin auditoría previa de Flexo)</span>`;
+
+          // Si la bobina ya trae una marca real de cliente (de Flexo), autoseleccionarla; si es papel de molino (ej. LINER 112 g/m²), dejar que el inspector elija la marca del cliente
+          const marcaSel = document.getElementById('bolsas-marca-principal');
+          const candidateBrand = (flexoInsp && flexoInsp.marca_especificaciones && !isMillPaperSpecName(flexoInsp.marca_especificaciones))
+            ? flexoInsp.marca_especificaciones
+            : (!isMillPaperSpecName(b.marca_especificaciones) ? b.marca_especificaciones : '');
+          if (marcaSel && candidateBrand && !marcaSel.value) {
+            const matchOpt = Array.from(marcaSel.options).find(opt => opt.value && opt.value.toUpperCase() === String(candidateBrand).trim().toUpperCase());
+            if (matchOpt) {
+              marcaSel.value = matchOpt.value;
+              toggleMarcaOtro('bolsas-marca-principal');
+            }
+          }
 
           infoBox.style.borderColor = 'var(--color-success)';
           infoBox.style.background = 'var(--color-success-bg)';
@@ -9569,7 +9702,7 @@
             <div style="display: flex; flex-direction: column; gap: 4px; width: 100%;">
               <div>
                 <span style="color: var(--color-success); font-weight: 700;">✅ Bobina vinculada (${b.numero_rollo}):</span>
-                <span style="margin-left: 5px;"><strong>${b.marca_especificaciones || b.tipo_papel || 'General'}</strong></span>
+                <span style="margin-left: 5px;"><strong>${b.tipo_papel || b.marca_especificaciones || 'General'}</strong></span>
               </div>
               ${renderBobinaMillParamsHtml(b)}
               <div style="margin-top: 2px;">${regInfo}</div>
@@ -9592,6 +9725,7 @@
             <span style="margin-left: 5px; color: var(--text-muted); font-size: 0.8rem;">No se encontró registro en catálogo ni en Flexo. Por favor, ingresa los datos manualmente abajo.</span>
           `;
         }
+        autoValidateBolsasMeasurements();
       }
 
       let currentAsaSubtab = 'visual';
@@ -9772,6 +9906,70 @@
         }
 
         setResult(fail ? 'Rechazado' : 'Aprobado');
+        syncAutoDefectMotivos();
+      }
+
+      function isMeaningfulText(str) {
+        const s = String(str || '').trim();
+        if (!s) return false;
+        // Quitar signos, puntos, guiones, espacios y revisar caracteres reales (letras o números)
+        const alnum = s.replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ]/g, '').toLowerCase();
+        if (alnum.length < 6) return false;
+        const junk = new Set(['na', 'none', 'nada', 'ninguno', 'ninguna', 'ok', 'sino', 'test', 'prueba', 'pendiente', 'igual', 'mismo', 'xxxxxxx', 'aaaaaa']);
+        if (junk.has(alnum)) return false;
+        // Evitar texto de un solo carácter repetido (ej. "aaaaaa" o "111111")
+        if (new Set(alnum.split('')).size < 3) return false;
+        return true;
+      }
+
+      function getSelectedDefectMotivos() {
+        return Array.from(document.querySelectorAll('input[name="defect-motivo"]:checked')).map(cb => cb.value);
+      }
+
+      function resetDefectMotivos() {
+        document.querySelectorAll('input[name="defect-motivo"]').forEach(cb => {
+          cb.checked = false;
+          cb.dataset.autoChecked = '0';
+        });
+      }
+
+      function syncAutoDefectMotivos() {
+        const area = document.getElementById('insp-area')?.value;
+        const autoSet = new Set();
+        if (area === 'Flexo') {
+          if (!document.getElementById('flexo-imp')?.checked) autoSet.add('Defecto de impresión / tinta');
+          if (!document.getElementById('flexo-reg')?.checked) autoSet.add('Registro desfasado');
+          if (document.getElementById('flexo-estado')?.value === 'Malas condiciones') autoSet.add('Ruptura / daño de papel');
+        } else if (area === 'Nanjang' || (area === 'Con Asa' && currentAsaSubtab === 'visual')) {
+          if (!document.getElementById('b-disco')?.checked) autoSet.add('Pegado de disco');
+          if (!document.getElementById('b-fondo')?.checked) autoSet.add('Pegado de fondo');
+          if (!document.getElementById('b-rebabas')?.checked) autoSet.add('Rebabas de pegamento');
+          if (!document.getElementById('b-ruptura')?.checked) autoSet.add('Ruptura / daño de papel');
+          if (!document.getElementById('b-medidas')?.checked || !document.getElementById('b-medidas-dentro-parametro')?.checked) autoSet.add('Medidas fuera de rango');
+          if (document.getElementById('b-gomas')?.value === 'Malas condiciones') autoSet.add('Gomas de fondo en mal estado');
+          if (!document.getElementById('b-pegamento-lineal')?.checked) autoSet.add('Pegamento lineal');
+          if (document.getElementById('b-defecto-impresion')?.checked) autoSet.add('Defecto de impresión / tinta');
+          if (area === 'Con Asa') {
+            if (!document.getElementById('asa-peg')?.checked || !document.getElementById('asa-pos')?.checked) autoSet.add('Pegado / posición de asa');
+            if (!document.getElementById('asa-parche')?.checked || !document.getElementById('asa-parche-glued')?.checked || !document.getElementById('asa-parche-pos')?.checked) autoSet.add('Pegado / posición de parche');
+            const temp = parseFloat(document.getElementById('asa-temp')?.value);
+            if (!document.getElementById('asa-hot-melt')?.checked || isNaN(temp) || temp < 145 || temp > 175) autoSet.add('Hot Melt / temperatura');
+          }
+        } else if (area === 'Con Asa' && currentAsaSubtab === 'carga') {
+          if (state.currentResult === 'Rechazado') autoSet.add('Falla en prueba de carga');
+        }
+
+        document.querySelectorAll('input[name="defect-motivo"]').forEach(cb => {
+          if (autoSet.has(cb.value)) {
+            if (!cb.checked) {
+              cb.checked = true;
+              cb.dataset.autoChecked = '1';
+            }
+          } else if (cb.dataset.autoChecked === '1') {
+            cb.checked = false;
+            cb.dataset.autoChecked = '0';
+          }
+        });
       }
 
       function isCurrentlyFailing() {
@@ -10008,11 +10206,21 @@
           }
         }
 
+        const resolvedBrand = area === 'Flexo'
+          ? (bobinaObj.marca_especificaciones || 'General')
+          : getSelectedBolsasBrand();
+
+        if (area !== 'Flexo' && !resolvedBrand) {
+          showToast('Selecciona la Marca / Cliente de la bolsa antes de guardar.', 'danger');
+          document.getElementById('bolsas-marca-principal')?.focus();
+          return;
+        }
+
         let newInsp = {
           id: Date.now(),
           bobina_id: bobinaObj.id,
           numero_rollo: bobinaObj.numero_rollo,
-          marca_especificaciones: bobinaObj.marca_especificaciones,
+          marca_especificaciones: resolvedBrand || bobinaObj.marca_especificaciones,
           area,
           maquina,
           hora_inspeccion: hora,
@@ -10079,20 +10287,41 @@
         newInsp.foto_url = state.uploadedPhotoBase64;
 
         if (state.currentResult === 'Rechazado') {
+          const motivosSel = getSelectedDefectMotivos();
           const defDesc = (document.getElementById('defect-desc').value || '').trim();
           const defAccion = (document.getElementById('defect-accion').value || '').trim();
 
-          if (!defDesc || !defAccion) {
-            showToast('Especifica qué pasó y cómo se corrigió antes de guardar.', 'danger');
-            const panel = document.getElementById('defect-panel');
+          const panel = document.getElementById('defect-panel');
+          if (motivosSel.length === 0) {
+            showToast('Selecciona al menos un tipo de defecto (¿qué está mal?) antes de guardar.', 'danger');
             if (panel) {
               panel.style.display = 'block';
               panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }
-            if (!defDesc) document.getElementById('defect-desc')?.focus();
-            else document.getElementById('defect-accion')?.focus();
             return;
           }
+
+          if (!isMeaningfulText(defDesc)) {
+            showToast('Explica claramente qué provocó el defecto (causa raíz). No se permiten puntos ni respuestas vacías.', 'danger');
+            if (panel) {
+              panel.style.display = 'block';
+              panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+            document.getElementById('defect-desc')?.focus();
+            return;
+          }
+
+          if (!isMeaningfulText(defAccion)) {
+            showToast('Explica claramente cuál fue la acción correctiva aplicada. No se permiten puntos ni respuestas vacías.', 'danger');
+            if (panel) {
+              panel.style.display = 'block';
+              panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+            document.getElementById('defect-accion')?.focus();
+            return;
+          }
+
+          newInsp.motivos_defecto = motivosSel;
           newInsp.descripcion_defecto = defDesc;
           newInsp.accion_correctiva = defAccion;
         }
@@ -10112,6 +10341,7 @@
         document.getElementById('insp-operador').value = '';
         document.getElementById('defect-desc').value = '';
         document.getElementById('defect-accion').value = '';
+        resetDefectMotivos();
         document.getElementById('photo-preview-img').style.display = 'none';
         document.getElementById('photo-preview-img').src = '';
         state.uploadedPhotoBase64 = '';
@@ -10136,6 +10366,11 @@
           document.getElementById('flexo-bobina-fecha').value = now.toISOString().split('T')[0];
         } else {
           document.getElementById('bolsas-bobina-rollo').value = '';
+          if (document.getElementById('bolsas-marca-principal')) {
+            document.getElementById('bolsas-marca-principal').value = '';
+            document.getElementById('bolsas-marca-principal-otro').value = '';
+            toggleMarcaOtro('bolsas-marca-principal');
+          }
           document.getElementById('bolsas-manual-marca').value = ''; document.getElementById('bolsas-manual-marca-otro').value = ''; toggleMarcaOtro('bolsas-manual-marca');
           document.getElementById('bolsas-manual-ancho').value = '';
           document.getElementById('bolsas-manual-gramaje').value = '';
@@ -11636,21 +11871,94 @@
 
     
       // ===========================
-      // MARCAS Y VALIDACIÓN DE MEDIDAS
+      // MARCAS Y VALIDACIÓN DE MEDIDAS (Tolerancia: ±1.0 cm / ±0.4 in)
       // ===========================
       const PREDEFINED_BRANDS = {
-        "KOHLS": { alto: 47.6, ancho: 45.0, fuelle: 17.8 },
-        "MENARDS": { alto: 43.0, ancho: 30.5, fuelle: 17.2 },
-        "KROGER": { alto: 26.7, ancho: 32.0, fuelle: 18.0 },
-        "SUBWAY": { alto: 36.0, ancho: 32.0, fuelle: 22.0 },
-        "TARGET": { alto: 26.7, ancho: 32.0, fuelle: 18.0 },
-        "WALMART": { alto: 26.0, ancho: 32.0, fuelle: 16.0 },
-        "BSK": { alto: 35.6, ancho: 30.5, fuelle: 17.8 }
+        "WALMART": [
+          { label: 'Estándar', ancho: 32.0, alto: 26.0, fuelle: 16.0 }
+        ],
+        "TARGET": [
+          { label: 'Estándar 12"×14"×7"', ancho: 30.5, alto: 35.6, fuelle: 17.8 },
+          { label: 'Grande 18"×18"×7"', ancho: 45.7, alto: 45.7, fuelle: 17.8 }
+        ],
+        "KROGER": [
+          { label: 'Estándar', ancho: 32.0, alto: 26.7, fuelle: 18.0 }
+        ],
+        "SUBWAY": [
+          { label: 'Estándar', ancho: 32.0, alto: 36.0, fuelle: 22.0 }
+        ],
+        "BSK": [
+          { label: 'Estándar 12"×14"×7"', ancho: 30.5, alto: 35.6, fuelle: 17.8 }
+        ],
+        "MENARDS": [
+          { label: 'Estándar 12"×17"×6.8"', ancho: 30.5, alto: 43.0, fuelle: 17.2 }
+        ],
+        "KOHLS": [
+          { label: 'Estándar 17.7"×18.7"×7"', ancho: 45.0, alto: 47.6, fuelle: 17.8 }
+        ]
       };
+
+      function getBrandSpecs(brandName) {
+        if (!brandName) return null;
+        const key = Object.keys(PREDEFINED_BRANDS).find(k => k.toUpperCase() === String(brandName).trim().toUpperCase());
+        return key ? { key, specs: PREDEFINED_BRANDS[key] } : null;
+      }
+
+      function evaluateBrandMeasurement(brandName, inAncho, inLargo, inFuelle, unit = 'in') {
+        const found = getBrandSpecs(brandName);
+        if (!found) return null;
+        if (isNaN(inAncho) || isNaN(inLargo) || isNaN(inFuelle)) return { ...found, complete: false };
+
+        const anchoCm = unit === 'cm' ? inAncho : inAncho * 2.54;
+        const altoCm = unit === 'cm' ? inLargo : inLargo * 2.54;
+        const fuelleCm = unit === 'cm' ? inFuelle : inFuelle * 2.54;
+        const tolCm = 1.0;
+
+        let best = null;
+        let bestErr = Infinity;
+        for (const sp of found.specs) {
+          const dA = Math.abs(anchoCm - sp.ancho);
+          const dL = Math.abs(altoCm - sp.alto);
+          const dF = Math.abs(fuelleCm - sp.fuelle);
+          const isAnchoOk = dA <= tolCm;
+          const isAltoOk = dL <= tolCm;
+          const isFuelleOk = dF <= tolCm;
+          const ok = isAnchoOk && isAltoOk && isFuelleOk;
+          const totalErr = dA + dL + dF;
+          if (ok || totalErr < bestErr) {
+            bestErr = totalErr;
+            best = { spec: sp, isAnchoOk, isAltoOk, isFuelleOk, ok, anchoCm, altoCm, fuelleCm };
+            if (ok) break;
+          }
+        }
+        return { ...found, complete: true, ...best };
+      }
+
+      function getSelectedBolsasBrand() {
+        const mainSel = document.getElementById('bolsas-marca-principal');
+        if (mainSel && mainSel.value) {
+          if (mainSel.value === 'OTRO') {
+            return (document.getElementById('bolsas-marca-principal-otro')?.value || '').trim();
+          }
+          return mainSel.value.trim();
+        }
+        const manualSec = document.getElementById('bolsas-manual-bobina-section');
+        if (manualSec && manualSec.style.display === 'block') {
+          const sel = document.getElementById('bolsas-manual-marca')?.value || '';
+          if (sel === 'OTRO') return (document.getElementById('bolsas-manual-marca-otro')?.value || '').trim();
+          if (sel) return sel.trim();
+        }
+        const rolloVal = (document.getElementById('bolsas-bobina-rollo')?.value || '').trim();
+        if (rolloVal && window.currentBobinaBolsas && !isMillPaperSpecName(window.currentBobinaBolsas.marca_especificaciones)) {
+          return String(window.currentBobinaBolsas.marca_especificaciones || '').trim();
+        }
+        return '';
+      }
 
       function toggleMarcaOtro(baseId) {
         const select = document.getElementById(baseId);
         const inputOtro = document.getElementById(baseId + '-otro');
+        if (!select || !inputOtro) return;
         if (select.value === 'OTRO') {
           inputOtro.style.display = 'block';
           inputOtro.required = true;
@@ -11661,71 +11969,102 @@
         }
       }
 
+      function formatSpecLine(sp) {
+        const aIn = (sp.ancho / 2.54).toFixed(1);
+        const lIn = (sp.alto / 2.54).toFixed(1);
+        const fIn = (sp.fuelle / 2.54).toFixed(1);
+        return `<strong>${sp.label}:</strong> Ancho ${aIn}" (${sp.ancho} cm) × Largo ${lIn}" (${sp.alto} cm) × Fuelle ${fIn}" (${sp.fuelle} cm)`;
+      }
+
       function autoValidateBolsasMeasurements() {
-        const area = document.getElementById('insp-area').value;
+        const areaEl = document.getElementById('insp-area');
+        if (!areaEl) return;
+        const area = areaEl.value;
         if (area === 'Flexo') return; // Only applies to Nanjang and Con Asa
 
-        let currentBrand = "";
-        const rolloVal = document.getElementById('bolsas-bobina-rollo').value.trim();
-        
-        // If a known bobina is active
-        if (rolloVal && window.currentBobinaBolsas && window.currentBobinaBolsas.numero_rollo.toLowerCase() === rolloVal.toLowerCase()) {
-          currentBrand = window.currentBobinaBolsas.marca_especificaciones;
-        } else {
-          // It's a manual entry
-          const sel = document.getElementById('bolsas-manual-marca').value;
-          if (sel === 'OTRO') {
-            currentBrand = document.getElementById('bolsas-manual-marca-otro').value.trim();
-          } else {
-            currentBrand = sel;
-          }
-        }
-
-        const brandKey = Object.keys(PREDEFINED_BRANDS).find(k => k.toUpperCase() === (currentBrand || "").toUpperCase());
+        const currentBrand = getSelectedBolsasBrand();
         const toggleMedidasDentro = document.getElementById('b-medidas-dentro-parametro');
         const labelMedidasDentro = document.getElementById('label-b-medidas-dentro-parametro');
+        const guideBox = document.getElementById('b-medidas-spec-guide');
 
         // Nunca bloquear el switch: el inspector siempre puede decidir si las medidas están dentro o fuera de parámetro
         toggleMedidasDentro.disabled = false;
 
-        if (brandKey) {
-          const inAncho = parseFloat(document.getElementById('b-medida-ancho').value);
-          const inLargo = parseFloat(document.getElementById('b-medida-largo').value);
-          const inFuelle = parseFloat(document.getElementById('b-medida-fuelle').value);
-          const unit = document.getElementById('b-medidas-unidad').value;
+        const inAncho = parseFloat(document.getElementById('b-medida-ancho').value);
+        const inLargo = parseFloat(document.getElementById('b-medida-largo').value);
+        const inFuelle = parseFloat(document.getElementById('b-medida-fuelle').value);
+        const unit = document.getElementById('b-medidas-unidad').value || 'in';
 
-          if (isNaN(inAncho) || isNaN(inLargo) || isNaN(inFuelle)) {
-            // Si aún no se capturan las 3 medidas, NO marcar como "Medidas fuera de rango"
+        const evalRes = evaluateBrandMeasurement(currentBrand, inAncho, inLargo, inFuelle, unit);
+
+        if (evalRes) {
+          const specLinesHtml = evalRes.specs.map(sp => `<div style="margin-top:2px;">• ${formatSpecLine(sp)}</div>`).join('');
+
+          if (!evalRes.complete) {
             toggleMedidasDentro.checked = true;
             labelMedidasDentro.textContent = 'Sí';
             labelMedidasDentro.style.color = 'var(--text-muted)';
+            if (guideBox) {
+              guideBox.style.background = '#eff6ff';
+              guideBox.style.borderColor = '#93c5fd';
+              guideBox.style.color = '#1e3a8a';
+              guideBox.innerHTML = `
+                <div>📏 <strong>Medidas oficiales para ${evalRes.key}</strong> <span style="font-size:0.75rem; color:#475569;">(Tolerancia ±1.0 cm / ±0.4 in)</span></div>
+                ${specLinesHtml}
+              `;
+            }
             autoEvaluate();
             return;
           }
 
-          let anchoCm = unit === 'in' ? inAncho * 2.54 : inAncho;
-          let altoCm = unit === 'in' ? inLargo * 2.54 : inLargo;
-          let fuelleCm = unit === 'in' ? inFuelle * 2.54 : inFuelle;
+          const sp = evalRes.spec;
+          const expA = unit === 'cm' ? `${sp.ancho} cm` : `${(sp.ancho / 2.54).toFixed(1)}"`;
+          const expL = unit === 'cm' ? `${sp.alto} cm` : `${(sp.alto / 2.54).toFixed(1)}"`;
+          const expF = unit === 'cm' ? `${sp.fuelle} cm` : `${(sp.fuelle / 2.54).toFixed(1)}"`;
+          const uLbl = unit === 'cm' ? ' cm' : '"';
 
-          const target = PREDEFINED_BRANDS[brandKey];
-          
-          const isAnchoOk = Math.abs(anchoCm - target.ancho) <= 1.0;
-          const isAltoOk = Math.abs(altoCm - target.alto) <= 1.0;
-          const isFuelleOk = Math.abs(fuelleCm - target.fuelle) <= 1.0;
+          const pill = (name, val, exp, ok) => `<span style="display:inline-block; padding:2px 8px; border-radius:999px; font-weight:700; font-size:0.78rem; margin-right:6px; margin-top:4px; background:${ok ? '#dcfce7' : '#fee2e2'}; color:${ok ? '#166534' : '#b91c1c'}; border:1px solid ${ok ? '#86efac' : '#fca5a5'};">${name}: ${val}${uLbl} ${ok ? '✅' : `❌ (esp. ${exp})`}</span>`;
 
-          if (isAnchoOk && isAltoOk && isFuelleOk) {
+          if (evalRes.ok) {
             toggleMedidasDentro.checked = true;
-            labelMedidasDentro.textContent = 'Sí';
+            labelMedidasDentro.textContent = 'Sí (Dentro de Rango)';
             labelMedidasDentro.style.color = 'var(--color-success)';
+            if (guideBox) {
+              guideBox.style.background = '#f0fdf4';
+              guideBox.style.borderColor = '#86efac';
+              guideBox.style.color = '#166534';
+              guideBox.innerHTML = `
+                <div>✅ <strong>Medidas dentro de norma para ${evalRes.key} (${sp.label})</strong></div>
+                <div>${pill('Ancho', inAncho, expA, true)}${pill('Largo', inLargo, expL, true)}${pill('Fuelle', inFuelle, expF, true)}</div>
+              `;
+            }
           } else {
             toggleMedidasDentro.checked = false;
             labelMedidasDentro.textContent = 'No (Fuera de Rango)';
-            labelMedidasDentro.style.color = '#dc2626'; // Red
+            labelMedidasDentro.style.color = '#dc2626';
+            if (guideBox) {
+              guideBox.style.background = '#fef2f2';
+              guideBox.style.borderColor = '#fca5a5';
+              guideBox.style.color = '#991b1b';
+              guideBox.innerHTML = `
+                <div>⚠️ <strong>Medida fuera de tolerancia para ${evalRes.key}</strong> <span style="font-size:0.75rem;">(Tolerancia ±1.0 cm / ±0.4 in)</span></div>
+                <div>${pill('Ancho', inAncho, expA, evalRes.isAnchoOk)}${pill('Largo', inLargo, expL, evalRes.isAltoOk)}${pill('Fuelle', inFuelle, expF, evalRes.isFuelleOk)}</div>
+                <div style="margin-top:4px; font-size:0.76rem; color:#7f1d1d;">Referencia: ${evalRes.specs.map(formatSpecLine).join(' &nbsp;|&nbsp; ')}</div>
+              `;
+            }
           }
         } else {
           labelMedidasDentro.style.color = 'var(--text-muted)';
-          if (labelMedidasDentro.textContent.includes('Fuera de Rango') || labelMedidasDentro.textContent.includes('Faltan')) {
+          if (labelMedidasDentro.textContent.includes('Fuera de Rango') || labelMedidasDentro.textContent.includes('Dentro de Rango') || labelMedidasDentro.textContent.includes('Faltan')) {
             labelMedidasDentro.textContent = toggleMedidasDentro.checked ? 'Sí' : 'No';
+          }
+          if (guideBox) {
+            guideBox.style.background = '#f8fafc';
+            guideBox.style.borderColor = '#cbd5e1';
+            guideBox.style.color = '#475569';
+            guideBox.innerHTML = currentBrand
+              ? `📏 Marca <strong>${currentBrand}</strong> sin tabla fija predefinida. Verifica manualmente contra la orden de producción.`
+              : `📏 Selecciona una <strong>Marca / Cliente</strong> arriba para ver las medidas oficiales de referencia y validar en tiempo real.`;
           }
         }
 
@@ -11968,10 +12307,20 @@
             }
          }
 
+         const medidasCardHtml = formatMedidasResumenHtml(insp, false);
+         if (medidasCardHtml) {
+            html += medidasCardHtml;
+         }
+
          if (insp.resultado === 'Rechazado' || insp.carga_resultado === 'Falla' || insp.descripcion_defecto || insp.accion_correctiva) {
+            const motivosList = getInconformidadMotivosList(insp);
+            const motivosHtml = motivosList.length > 0
+              ? `<div><span style="color:#b91c1c; font-size:0.75rem; font-weight:800; text-transform:uppercase; display:block; margin-bottom:4px;">🏷️ Tipo(s) de Defecto</span><div style="display:flex; flex-wrap:wrap; gap:6px;">${motivosList.map(m => `<span style="background:#fee2e2; color:#991b1b; border:1px solid #fca5a5; padding:2px 8px; border-radius:6px; font-size:0.8rem; font-weight:700;">${m}</span>`).join('')}</div></div>`
+              : '';
             html += `<div style="background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:12px 15px; margin-bottom:10px; display:grid; gap:8px;">
-              <div><span style="color:#b91c1c; font-size:0.78rem; font-weight:800; text-transform:uppercase; display:block;">❌ ¿Qué pasó? (Defecto / Motivo)</span><strong style="color:#7f1d1d; font-size:0.95rem;">${formatInconformidadTexto(insp)}</strong></div>
-              <div style="border-top:1px solid #fecaca; padding-top:8px;"><span style="color:#15803d; font-size:0.78rem; font-weight:800; text-transform:uppercase; display:block;">✅ ¿Cómo se corrigió? (Acción Correctiva)</span><strong style="color:#166534; font-size:0.95rem;">${insp.accion_correctiva || 'Sin acción registrada'}</strong></div>
+              ${motivosHtml}
+              <div ${motivosHtml ? 'style="border-top:1px solid #fecaca; padding-top:8px;"' : ''}><span style="color:#b91c1c; font-size:0.78rem; font-weight:800; text-transform:uppercase; display:block;">❌ ¿Qué provocó el defecto? (Causa raíz)</span><strong style="color:#7f1d1d; font-size:0.95rem;">${insp.descripcion_defecto || formatInconformidadTexto(insp)}</strong></div>
+              <div style="border-top:1px solid #fecaca; padding-top:8px;"><span style="color:#15803d; font-size:0.78rem; font-weight:800; text-transform:uppercase; display:block;">✅ ¿Cuál fue la acción correctiva aplicada?</span><strong style="color:#166534; font-size:0.95rem;">${insp.accion_correctiva || 'Sin acción registrada'}</strong></div>
             </div>`;
          }
          
