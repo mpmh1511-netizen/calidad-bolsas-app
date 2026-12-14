@@ -3665,7 +3665,7 @@
       const CLOUD_URL = '';
       const SERVER_URL = (window.location.protocol.startsWith('http') && !window.location.hostname.includes('localhost')) 
         ? window.location.origin 
-        : 'https://calidad-bolsas-app.onrender.com';
+        : 'https://site--dipapel-group--n4zzxt25zdfd.code.run';
       const isOnline = true;
 
       let isSubmittingData = false;
@@ -3729,11 +3729,11 @@
 
       async function apiFetch(endpoint, options = {}) {
         const controller = new AbortController();
-        const timeoutMs = (options.method && options.method !== 'GET') ? 12000 : 9000;
+        const timeoutMs = (options.method && options.method !== 'GET') ? 20000 : 25000;
         const timer = setTimeout(() => controller.abort(), timeoutMs);
         try {
           const fullUrl = endpoint.startsWith('http') ? endpoint : (SERVER_URL + endpoint);
-          const res = await fetch(fullUrl, { ...options, signal: controller.signal });
+          const res = await fetch(fullUrl, { credentials: 'same-origin', ...options, signal: controller.signal });
           if (!res.ok) throw new Error('API Error: ' + res.status);
           return await res.json();
         } catch (e) {
@@ -3972,18 +3972,19 @@
         const dateInput = document.getElementById('tarima-manual-fecha-imp');
         const selectInput = document.getElementById('tarima-manual-maquina-flexo');
         const opInput = document.getElementById('tarima-manual-operador-flexo');
+        if (!dateInput || !selectInput || !opInput) return;
         
+        // Nunca poner required en estos campos ocultos para no trabar el envío del formulario
+        dateInput.removeAttribute('required');
         if (checked) {
           dateInput.setAttribute('disabled', 'true');
           dateInput.value = '';
-          dateInput.removeAttribute('required');
           selectInput.setAttribute('disabled', 'true');
           selectInput.value = '';
           opInput.setAttribute('disabled', 'true');
           opInput.value = 'Desconocido';
         } else {
           dateInput.removeAttribute('disabled');
-          dateInput.setAttribute('required', 'true');
           selectInput.removeAttribute('disabled');
           selectInput.value = 'Flexo 1';
           opInput.removeAttribute('disabled');
@@ -6118,11 +6119,17 @@
         // Cargar tarimas liberadas instantáneamente desde memoria local
         let tarimas = getTarimasListSync();
 
-        // Calcular número de tarima del día
+        // Calcular número de tarima del día usando fecha/hora LOCAL (evita desfase UTC después de las 6 PM)
         const now = new Date();
-        const dateStr = now.toISOString().split('T')[0]; // YYYY-MM-DD
+        const localIso = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+        const localTime = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + ':' + String(now.getSeconds()).padStart(2, '0');
+        const fechaRegistroLocal = `${localIso} ${localTime}`;
         
-        const machTests = tarimas.filter(t => t.maquina === maquina && (t.fecha_registro || '').startsWith(dateStr));
+        const machTests = tarimas.filter(t => {
+          if (!t || t.maquina !== maquina || isFriasTarimaRecord(t)) return false;
+          const tIso = typeof getInspIsoDate === 'function' ? getInspIsoDate(t) : String(t.fecha_registro || '').substring(0, 10);
+          return tIso === localIso;
+        });
         const num = machTests.length + 1;
 
         const dd = String(now.getDate()).padStart(2, '0');
@@ -6146,7 +6153,8 @@
           estado_liberacion: estadoLiberacion,
           motivo: (estadoLiberacion === 'Condicionado' || estadoLiberacion === 'Rechazado') ? motivo : '',
           editado_por: state.usuarioActual,
-          fecha_registro: now.toISOString().replace('T', ' ').substring(0, 19)
+          fecha_registro: fechaRegistroLocal,
+          fecha_iso: localIso
         };
 
         if (bobinaId && b) {
@@ -6161,12 +6169,16 @@
 
         // Mostrar éxito
         document.getElementById('tarima-generated-code').textContent = codigo;
-        document.getElementById('tarima-success-box').style.display = 'flex';
-        showToast('¡Tarima liberada y guardada!', 'success');
+        const successBox = document.getElementById('tarima-success-box');
+        if (successBox) {
+          successBox.style.display = 'flex';
+          successBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+        showToast(`¡Tarima #${num} de ${maquina} liberada y guardada! (${codigo})`, 'success');
 
-        // Limpiar form
+        // Limpiar form sin activar required ocultos
         document.getElementById('tarima-rollo').value = '';
-        document.getElementById('tarima-bobina-info').innerHTML = '<span style="color: var(--text-muted);">Escribe el número de rollo registrado en Flexo para autocompletar la ficha técnica.</span>';
+        document.getElementById('tarima-bobina-info').innerHTML = '<span style="color: var(--text-muted);">Escribe el número de rollo (si ya existe en Flexo se autocompletará; si no, se guardará únicamente el número de rollo).</span>';
         document.getElementById('tarima-bobina-info').style.borderColor = 'var(--border-color)';
         document.getElementById('tarima-bobina-info').style.background = '#fafafa';
 
@@ -6175,18 +6187,28 @@
           document.getElementById('tarima-manual-marca-otro').value = '';
           document.getElementById('tarima-manual-marca-otro').style.display = 'none';
         }
-        document.getElementById('tarima-manual-ancho').value = '';
-        document.getElementById('tarima-manual-gramaje').value = '';
-        document.getElementById('tarima-manual-humedad').value = '';
-        document.getElementById('tarima-manual-operador-flexo').value = '';
+        if (document.getElementById('tarima-manual-ancho')) document.getElementById('tarima-manual-ancho').value = '';
+        if (document.getElementById('tarima-manual-gramaje')) document.getElementById('tarima-manual-gramaje').value = '';
+        if (document.getElementById('tarima-manual-humedad')) document.getElementById('tarima-manual-humedad').value = '';
+        if (document.getElementById('tarima-manual-operador-flexo')) document.getElementById('tarima-manual-operador-flexo').value = '';
+        if (document.getElementById('tarima-manual-fecha-imp')) {
+          document.getElementById('tarima-manual-fecha-imp').removeAttribute('required');
+        }
         if (document.getElementById('tarima-manual-no-conozco-flexo')) {
           document.getElementById('tarima-manual-no-conozco-flexo').checked = false;
-          toggleTarimaManualFlexoFields(false);
         }
-        document.getElementById('tarima-manual-bobina-section').style.display = 'none';
+        if (document.getElementById('tarima-manual-bobina-section')) {
+          document.getElementById('tarima-manual-bobina-section').style.display = 'none';
+        }
         
-        document.getElementById('check-cinta-ok').checked = true;
-        document.getElementById('label-cinta-ok').textContent = 'Sí';
+        ['check-tarima-ok', 'check-etiquetado-ok', 'check-bolsas-ok', 'check-cinta-ok'].forEach(chkId => {
+          const el = document.getElementById(chkId);
+          if (el) el.checked = true;
+        });
+        ['label-tarima-ok', 'label-etiquetado-ok', 'label-bolsas-ok', 'label-cinta-ok'].forEach(lblId => {
+          const el = document.getElementById(lblId);
+          if (el) el.textContent = 'Sí';
+        });
 
         document.getElementById('tarima-estado-liberacion').value = 'Liberado';
         onTarimaEstadoChange();
@@ -10960,12 +10982,13 @@
           bandaStr = 'Banda' + bandaStr;
         }
 
-        const todayStr = now.toISOString().split('T')[0];
-        const allTarimas = JSON.parse(localStorage.getItem('calidad_tarimas')) || [];
+        const localIso = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+        const allTarimas = getTarimasListSync();
         
         const countToday = allTarimas.filter(t => {
-          return t.area === 'Frías' && 
-                 (t.fecha_iso && t.fecha_iso.startsWith(todayStr)) &&
+          const tIso = typeof getInspIsoDate === 'function' ? getInspIsoDate(t) : (t.fecha_iso || String(t.fecha_registro || '').substring(0, 10));
+          return isFriasTarimaRecord(t) &&
+                 tIso === localIso &&
                  (t.banda === banda || t.maquina === banda || (t.codigo_tarima && t.codigo_tarima.includes(bandaStr)));
         }).length;
 
@@ -10999,6 +11022,8 @@
 
         const codigoGenerado = generateFriasTarimaCode(banda);
         const now = new Date();
+        const localIsoFrias = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+        const localTimeFrias = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + ':' + String(now.getSeconds()).padStart(2, '0');
 
         const newTarima = {
           id: String(Date.now()),
@@ -11015,8 +11040,8 @@
           estado_liberacion: friasTarimaEstado,
           motivo: motivo,
           foto_url: fotoUrl,
-          fecha_registro: now.toISOString().replace('T', ' ').substring(0, 19),
-          fecha_iso: now.toISOString().split('T')[0],
+          fecha_registro: `${localIsoFrias} ${localTimeFrias}`,
+          fecha_iso: localIsoFrias,
           dia_mes: `${String(now.getDate()).padStart(2, '0')}_${String(now.getMonth() + 1).padStart(2, '0')}`
         };
 

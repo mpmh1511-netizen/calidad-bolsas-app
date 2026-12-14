@@ -83,7 +83,7 @@ function invalidateCache(key) {
 
 async function supabaseRequest(endpoint, method = 'GET', body = null) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 10000);
+  const timer = setTimeout(() => controller.abort(), 30000);
   try {
     const headers = {
       'apikey': SUPABASE_KEY,
@@ -132,7 +132,7 @@ function writeDb(db) {
 
 const server = http.createServer(async (req, res) => {
   // Configurar CORS y anti-caché
-  const origin = req.headers.origin || 'https://calidad-bolsas-app.onrender.com';
+  const origin = req.headers.origin || 'https://site--dipapel-group--n4zzxt25zdfd.code.run';
   res.setHeader('Access-Control-Allow-Origin', origin);
   res.setHeader('Access-Control-Allow-Credentials', 'true');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
@@ -711,7 +711,7 @@ const server = http.createServer(async (req, res) => {
     if (method === 'GET') {
       let mapped = getCached('tarimas');
       if (!mapped) {
-        let list = await supabaseRequest('bolsas?select=*&order=id.desc&limit=600');
+        let list = await supabaseRequest('bolsas?select=*&maquina=neq.__EMBARQUE__&order=id.desc&limit=600');
         if (!list) {
           const db = readDb();
           res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -719,18 +719,25 @@ const server = http.createServer(async (req, res) => {
           return;
         }
         mapped = list.map(item => {
-          if (item.datos) return item.datos;
-          if (item.tipo_bolsa && typeof item.tipo_bolsa === 'string' && item.tipo_bolsa.startsWith('{')) {
-            try { return JSON.parse(item.tipo_bolsa); } catch (_) {}
+          if (!item) return null;
+          let d = null;
+          if (item.datos) {
+            d = typeof item.datos === 'string' ? (() => { try { return JSON.parse(item.datos); } catch (_) { return null; } })() : item.datos;
+          } else if (item.tipo_bolsa) {
+            if (typeof item.tipo_bolsa === 'string' && item.tipo_bolsa.startsWith('{')) {
+              try { d = JSON.parse(item.tipo_bolsa); } catch (_) { d = null; }
+            } else if (typeof item.tipo_bolsa === 'object') {
+              d = item.tipo_bolsa;
+            }
           }
-          return item;
+          return d && typeof d === 'object' ? { ...item, ...d, id: d.id || item.id } : item;
         }).filter(item => item && item._record_type !== 'embarque' && item.maquina !== '__EMBARQUE__');
         setCached('tarimas', mapped);
       }
 
-      // Enriquecer tarimas que no tengan marca directa con la marca de su bobina o inspección asociada
-      let bobinasList = apiCache.bobinas.data || await supabaseRequest('bobinas?select=*&order=id.desc&limit=500');
-      let inspList = apiCache.inspecciones.data || await supabaseRequest('inspecciones?select=datos&order=id.desc&limit=600');
+      // Enriquecer tarimas sin marca usando la caché en memoria (sin bloquear con descargas extra)
+      let bobinasList = apiCache.bobinas.data || [];
+      let inspList = apiCache.inspecciones.data || [];
       let bobinasMap = {};
       if (Array.isArray(bobinasList)) {
         bobinasList.forEach(item => {
@@ -956,6 +963,60 @@ const server = http.createServer(async (req, res) => {
   res.end(JSON.stringify({ error: 'Ruta no encontrada' }));
 });
 
+async function warmupSupabaseCache() {
+  try {
+    console.log('Precargando caché desde Supabase...');
+    const [bob, insp, pers, tar, emb] = await Promise.all([
+      supabaseRequest('bobinas?select=*&order=id.desc&limit=500'),
+      supabaseRequest('inspecciones?select=datos&order=id.desc&limit=600'),
+      supabaseRequest('personal?select=*&order=id.desc&limit=500'),
+      supabaseRequest('bolsas?select=*&maquina=neq.__EMBARQUE__&order=id.desc&limit=600'),
+      supabaseRequest('bolsas?select=*&maquina=eq.__EMBARQUE__&order=id.desc&limit=500')
+    ]);
+    if (Array.isArray(bob)) {
+      setCached('bobinas', bob.map(item => item.datos || item));
+      console.log(`Caché bobinas: ${bob.length}`);
+    }
+    if (Array.isArray(insp)) {
+      setCached('inspecciones', insp.map(item => item.datos || item).filter(Boolean));
+      console.log(`Caché inspecciones: ${insp.length}`);
+    }
+    if (Array.isArray(pers)) {
+      setCached('personal', pers.map(item => {
+        if (item.datos) return item.datos;
+        if (item.puesto && typeof item.puesto === 'string' && item.puesto.startsWith('{')) {
+          try { return JSON.parse(item.puesto); } catch (_) {}
+        }
+        return item;
+      }));
+      console.log(`Caché personal: ${pers.length}`);
+    }
+    if (Array.isArray(tar)) {
+      setCached('tarimas', tar.map(item => {
+        if (item.datos) return item.datos;
+        if (item.tipo_bolsa && typeof item.tipo_bolsa === 'string' && item.tipo_bolsa.startsWith('{')) {
+          try { return JSON.parse(item.tipo_bolsa); } catch (_) {}
+        }
+        return item;
+      }).filter(item => item && item._record_type !== 'embarque' && item.maquina !== '__EMBARQUE__'));
+      console.log(`Caché tarimas: ${apiCache.tarimas.data.length}`);
+    }
+    if (Array.isArray(emb)) {
+      setCached('embarques', emb.map(item => {
+        if (item.datos) return item.datos;
+        if (item.tipo_bolsa && typeof item.tipo_bolsa === 'string' && item.tipo_bolsa.startsWith('{')) {
+          try { return JSON.parse(item.tipo_bolsa); } catch (_) {}
+        }
+        return item;
+      }).filter(Boolean));
+      console.log(`Caché embarques: ${apiCache.embarques.data.length}`);
+    }
+  } catch (e) {
+    console.error('Error precargando caché de Supabase:', e.message || e);
+  }
+}
+
 server.listen(PORT, () => {
   console.log(`Servidor Dipapel con Supabase corriendo en el puerto ${PORT}`);
+  warmupSupabaseCache();
 });
