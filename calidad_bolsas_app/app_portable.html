@@ -1327,63 +1327,70 @@
             </div>
           </div>
 
-          <!-- FILA 2: AVANCE EN PRODUCCIÓN POR MÁQUINA (IZQUIERDA) + PORCENTAJES DE INSPECCIÓN DE CALIDAD Y TARIMAS LIBERADAS (DERECHA) -->
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 1.25rem; margin-bottom: 1.25rem; align-items: start;">
-            <!-- Bloque A: Avance en Producción por Máquina -->
-            <div class="card" style="padding: 1.35rem; border-top: 4px solid #4f46e5;">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; padding-bottom: 0.75rem; border-bottom: 1px solid #e2e8f0;">
-                <div>
-                  <h3 style="margin: 0; font-size: 1.1rem; font-weight: 800; color: #0f172a; text-transform: uppercase; letter-spacing: 0.02em;">
-                    Avance en Producción por Máquina
-                  </h3>
-                  <p style="margin: 2px 0 0 0; font-size: 0.78rem; color: #64748b;">
-                    Cumplimiento de meta de bolsas producidas, bolsas en tarima y operador en turno
-                  </p>
+          <!-- FILA 2: GRÁFICA HORIZONTAL DE AVANCE EN PRODUCCIÓN POR MÁQUINA (ANCHO COMPLETO) -->
+          <div class="card" style="padding: 1.25rem 1.35rem; border-top: 4px solid #4f46e5; margin-bottom: 1.25rem;">
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 0.9rem; padding-bottom: 0.65rem; border-bottom: 1px solid #e2e8f0;">
+              <div>
+                <h3 style="margin: 0; font-size: 1.1rem; font-weight: 800; color: #0f172a; text-transform: uppercase; letter-spacing: 0.02em;">
+                  Avance en Producción por Máquina
+                </h3>
+                <p style="margin: 2px 0 0 0; font-size: 0.78rem; color: #64748b;">
+                  Vista horizontal de cumplimiento por máquina (M1 a M13 y Flexo 1 a 4) — pasa el cursor o toca para ver operador y tarima
+                </p>
+              </div>
+              <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <div style="display: flex; align-items: center; gap: 8px; font-size: 0.72rem; font-weight: 700; color: #475569;">
+                  <span style="display: inline-flex; align-items: center; gap: 4px;"><span style="width: 10px; height: 10px; border-radius: 2px; background: #16a34a; display: inline-block;"></span>&ge;95%</span>
+                  <span style="display: inline-flex; align-items: center; gap: 4px;"><span style="width: 10px; height: 10px; border-radius: 2px; background: #4f46e5; display: inline-block;"></span>75-94%</span>
+                  <span style="display: inline-flex; align-items: center; gap: 4px;"><span style="width: 10px; height: 10px; border-radius: 2px; background: #f59e0b; display: inline-block;"></span>&lt;75%</span>
+                  <span style="display: inline-flex; align-items: center; gap: 4px;"><span style="width: 10px; height: 10px; border-radius: 2px; background: #cbd5e1; display: inline-block;"></span>Sin reg.</span>
                 </div>
                 <span id="obs-prod-summary-badge" style="background: #eef2ff; color: #4338ca; font-weight: 800; font-size: 0.78rem; padding: 5px 10px; border-radius: 6px; border: 1px solid #c7d2fe;">
                   0 Bolsas
                 </span>
               </div>
-              <div id="obs-produccion-maquinas-container" style="display: flex; flex-direction: column; gap: 8px;"></div>
+            </div>
+            <div style="overflow-x: auto; padding-bottom: 4px;">
+              <div id="obs-produccion-maquinas-container" style="display: grid; grid-template-columns: repeat(17, minmax(62px, 1fr)); gap: 8px; align-items: end; min-width: 1060px;"></div>
+            </div>
+          </div>
+
+          <!-- FILA 3: PORCENTAJES DE INSPECCIÓN DE CALIDAD (IZQUIERDA) + RESUMEN GENERAL DE TARIMAS LIBERADAS (DERECHA) ALINEADOS A LA MISMA ALTURA -->
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 1.25rem; margin-bottom: 1.25rem; align-items: stretch;">
+            <!-- Bloque B: Porcentajes de Inspección de Calidad -->
+            <div class="card" style="padding: 1.35rem; border-top: 4px solid #16a34a; display: flex; flex-direction: column; height: 100%;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; padding-bottom: 0.75rem; border-bottom: 1px solid #e2e8f0;">
+                <div>
+                  <h3 style="margin: 0; font-size: 1.1rem; font-weight: 800; color: #0f172a; text-transform: uppercase; letter-spacing: 0.02em;">
+                    Porcentajes de Inspección de Calidad
+                  </h3>
+                  <p style="margin: 2px 0 0 0; font-size: 0.78rem; color: #64748b;">
+                    Nivel de conformidad por área operativa y desglose de aprobación por máquina
+                  </p>
+                </div>
+                <span id="obs-calidad-summary-badge" style="background: #dcfce7; color: #15803d; font-weight: 800; font-size: 0.78rem; padding: 5px 10px; border-radius: 6px; border: 1px solid #86efac;">
+                  100% Conformidad
+                </span>
+              </div>
+              <div id="obs-calidad-container" style="flex: 1;"></div>
             </div>
 
-            <!-- Columna Derecha: Porcentajes de Inspección de Calidad + Resumen de Tarimas Liberadas -->
-            <div style="display: flex; flex-direction: column; gap: 1.25rem;">
-              <!-- Bloque B: Porcentajes de Inspección de Calidad -->
-              <div class="card" style="padding: 1.35rem; border-top: 4px solid #16a34a;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; padding-bottom: 0.75rem; border-bottom: 1px solid #e2e8f0;">
-                  <div>
-                    <h3 style="margin: 0; font-size: 1.1rem; font-weight: 800; color: #0f172a; text-transform: uppercase; letter-spacing: 0.02em;">
-                      Porcentajes de Inspección de Calidad
-                    </h3>
-                    <p style="margin: 2px 0 0 0; font-size: 0.78rem; color: #64748b;">
-                      Nivel de conformidad por área operativa y desglose de aprobación por máquina
-                    </p>
-                  </div>
-                  <span id="obs-calidad-summary-badge" style="background: #dcfce7; color: #15803d; font-weight: 800; font-size: 0.78rem; padding: 5px 10px; border-radius: 6px; border: 1px solid #86efac;">
-                    100% Conformidad
-                  </span>
+            <!-- Bloque C: Resumen General de Tarimas Liberadas -->
+            <div class="card" style="padding: 1.35rem; border-top: 4px solid #0284c7; display: flex; flex-direction: column; height: 100%;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; padding-bottom: 0.75rem; border-bottom: 1px solid #e2e8f0;">
+                <div>
+                  <h3 style="margin: 0; font-size: 1.1rem; font-weight: 800; color: #0f172a; text-transform: uppercase; letter-spacing: 0.02em;">
+                    Resumen General de Tarimas Liberadas
+                  </h3>
+                  <p style="margin: 2px 0 0 0; font-size: 0.78rem; color: #64748b;">
+                    Cantidad acumulada de tarimas por estado de liberación y máquina
+                  </p>
                 </div>
-                <div id="obs-calidad-container"></div>
+                <span id="obs-tarimas-summary-badge" style="background: #e0f2fe; color: #0369a1; font-weight: 800; font-size: 0.78rem; padding: 5px 10px; border-radius: 6px; border: 1px solid #bae6fd;">
+                  0 Tarimas
+                </span>
               </div>
-
-              <!-- Bloque C: Resumen General de Tarimas Liberadas -->
-              <div class="card" style="padding: 1.35rem; border-top: 4px solid #0284c7;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; padding-bottom: 0.75rem; border-bottom: 1px solid #e2e8f0;">
-                  <div>
-                    <h3 style="margin: 0; font-size: 1.1rem; font-weight: 800; color: #0f172a; text-transform: uppercase; letter-spacing: 0.02em;">
-                      Resumen General de Tarimas Liberadas
-                    </h3>
-                    <p style="margin: 2px 0 0 0; font-size: 0.78rem; color: #64748b;">
-                      Cantidad acumulada de tarimas por estado de liberación y máquina
-                    </p>
-                  </div>
-                  <span id="obs-tarimas-summary-badge" style="background: #e0f2fe; color: #0369a1; font-weight: 800; font-size: 0.78rem; padding: 5px 10px; border-radius: 6px; border: 1px solid #bae6fd;">
-                    0 Tarimas
-                  </span>
-                </div>
-                <div id="obs-tarimas-container"></div>
-              </div>
+              <div id="obs-tarimas-container" style="flex: 1;"></div>
             </div>
           </div>
 
@@ -14390,45 +14397,36 @@
         if (obsProdContainer) {
           obsProdContainer.innerHTML = OBS_ALL_PLANT_MACHINES.map(baseMaq => {
             const m = prodByMachine[baseMaq.maquina];
+            const shortLabel = baseMaq.label.replace('Flexo ', 'F');
             if (!m) {
               return `
-                <div style="padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 8px; background: #ffffff;">
-                  <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.84rem; font-weight: 800; margin-bottom: 5px;">
-                    <span style="color: #0f172a;">${baseMaq.label}</span>
-                    <span style="color: #94a3b8; font-size: 0.78rem; font-weight: 700;">Sin registros</span>
+                <div title="${baseMaq.label}: Sin registros en el turno actual" style="display: flex; flex-direction: column; align-items: center; padding: 8px 4px; border: 1px solid #e2e8f0; border-radius: 8px; background: #f8fafc;">
+                  <div style="font-size: 0.7rem; font-weight: 800; color: #94a3b8; margin-bottom: 6px; min-height: 16px;">—</div>
+                  <div style="width: 26px; height: 115px; background: #e2e8f0; border-radius: 6px; overflow: hidden; display: flex; align-items: flex-end; position: relative;">
+                    <div style="width: 100%; height: 0%; background: #94a3b8; border-radius: 6px;"></div>
                   </div>
-                  <div style="height: 10px; width: 100%; background: #e2e8f0; border-radius: 999px; overflow: hidden;">
-                    <div style="height: 100%; width: 0%; background: #94a3b8; border-radius: 999px;"></div>
-                  </div>
+                  <div style="margin-top: 7px; font-size: 0.8rem; font-weight: 900; color: #475569;">${shortLabel}</div>
+                  <div style="font-size: 0.63rem; font-weight: 700; color: #94a3b8; margin-top: 2px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;">Sin reg.</div>
                 </div>
               `;
             }
 
             const pct = m.meta > 0 ? Math.round((m.producidas / m.meta) * 100) : 0;
-            const barWidth = m.meta > 0 ? Math.min(100, pct) : (m.producidas > 0 ? 100 : 0);
+            const barHeight = m.meta > 0 ? Math.min(100, Math.max(6, pct)) : (m.producidas > 0 ? 100 : 0);
             const barColor = m.meta === 0 ? '#0284c7' : (pct >= 95 ? '#16a34a' : (pct >= 75 ? '#4f46e5' : '#f59e0b'));
             const ops = Array.from(m.operadores).join(', ') || 'Sin operador';
             const marcas = Array.from(m.marcas).join(', ');
+            const tooltipTxt = `${m.maquina}${marcas ? ` (${marcas})` : ''} | Producidas: ${m.producidas.toLocaleString()}${m.meta > 0 ? ` / Meta: ${m.meta.toLocaleString()} (${pct}%)` : ''}${m.tarima > 0 ? ` | En Tarima: ${m.tarima.toLocaleString()}` : ''} | Operador: ${ops}`;
+            const topVal = m.meta > 0 ? `${pct}%` : `${m.producidas >= 1000 ? (m.producidas / 1000).toFixed(1) + 'k' : m.producidas}`;
+            const subTxt = marcas || (m.producidas >= 1000 ? `${(m.producidas / 1000).toFixed(1)}k` : `${m.producidas}`);
             return `
-              <div style="padding: 10px 12px; border: 1px solid #cbd5e1; border-left: 5px solid ${barColor}; border-radius: 8px; background: #ffffff;">
-                <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 5px;">
-                  <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                    <strong style="font-size: 0.92rem; font-weight: 900; color: #0f172a;">${m.maquina}</strong>
-                    ${marcas ? `<span style="font-size: 0.72rem; font-weight: 800; color: #0284c7; background: #e0f2fe; padding: 2px 7px; border-radius: 4px;">${marcas}</span>` : ''}
-                  </div>
-                  <div style="font-size: 0.95rem; font-weight: 900; color: ${barColor};">
-                    ${m.meta > 0 ? `${pct}% (${m.producidas.toLocaleString()}/${m.meta.toLocaleString()})` : `${m.producidas.toLocaleString()} bolsas`}
-                  </div>
+              <div title="${tooltipTxt.replace(/"/g, '&quot;')}" style="display: flex; flex-direction: column; align-items: center; padding: 8px 4px; border: 1px solid #cbd5e1; border-bottom: 3px solid ${barColor}; border-radius: 8px; background: #ffffff; cursor: default;">
+                <div style="font-size: 0.74rem; font-weight: 900; color: ${barColor}; margin-bottom: 6px; min-height: 16px;">${topVal}</div>
+                <div style="width: 26px; height: 115px; background: #e2e8f0; border-radius: 6px; overflow: hidden; display: flex; align-items: flex-end; position: relative;">
+                  <div style="width: 100%; height: ${barHeight}%; background: ${barColor}; border-radius: 6px 6px 0 0; transition: height 0.35s ease;"></div>
                 </div>
-
-                <div style="height: 10px; width: 100%; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-bottom: 6px;">
-                  <div style="height: 100%; width: ${barWidth}%; background: ${barColor}; border-radius: 999px; transition: width 0.3s ease;"></div>
-                </div>
-
-                <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 0.74rem; color: #475569; font-weight: 700;">
-                  <span>Operador: <strong style="color: #0f172a;">${ops}</strong></span>
-                  ${m.tarima > 0 ? `<span>En Tarima: <strong style="color: #15803d;">${m.tarima.toLocaleString()}</strong></span>` : ''}
-                </div>
+                <div style="margin-top: 7px; font-size: 0.82rem; font-weight: 900; color: #0f172a;">${shortLabel}</div>
+                <div style="font-size: 0.63rem; font-weight: 800; color: #0284c7; margin-top: 2px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;" title="${marcas || ''}">${subTxt}</div>
               </div>
             `;
           }).join('');
