@@ -1335,7 +1335,7 @@
                   Avance en Producción por Máquina
                 </h3>
                 <p style="margin: 2px 0 0 0; font-size: 0.78rem; color: #64748b;">
-                  Vista horizontal de cumplimiento por máquina (M1 a M13 y Flexo 1 a 4) — pasa el cursor o toca para ver operador y tarima
+                  Vista horizontal de cumplimiento por máquina (M1 a M13) — pasa el cursor o toca para ver operador y tarima
                 </p>
               </div>
               <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
@@ -1351,7 +1351,7 @@
               </div>
             </div>
             <div style="overflow-x: auto; padding-bottom: 4px;">
-              <div id="obs-produccion-maquinas-container" style="display: grid; grid-template-columns: repeat(17, minmax(62px, 1fr)); gap: 8px; align-items: end; min-width: 1060px;"></div>
+              <div id="obs-produccion-maquinas-container" style="display: grid; grid-template-columns: repeat(13, minmax(66px, 1fr)); gap: 8px; align-items: end; min-width: 880px;"></div>
             </div>
           </div>
 
@@ -4951,11 +4951,12 @@
       function getCurrentActiveShiftAndDate() {
         const now = new Date();
         const h = now.getHours();
-        const todayIso = now.toISOString().split('T')[0];
+        const fmtLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const todayIso = fmtLocal(now);
         if (h < 7) {
           const yesterday = new Date(now);
           yesterday.setDate(now.getDate() - 1);
-          return { turno: 'Noche', fecha: yesterday.toISOString().split('T')[0], calendarDate: todayIso };
+          return { turno: 'Noche', fecha: fmtLocal(yesterday), calendarDate: todayIso };
         } else if (h >= 19) {
           return { turno: 'Noche', fecha: todayIso, calendarDate: todayIso };
         } else {
@@ -13942,11 +13943,7 @@
         { tipo: 'Armado', maquina: 'M10', label: 'M10' },
         { tipo: 'Armado', maquina: 'M11', label: 'M11' },
         { tipo: 'Armado', maquina: 'M12', label: 'M12' },
-        { tipo: 'Armado', maquina: 'M13', label: 'M13' },
-        { tipo: 'Flexo', maquina: 'Flexo 1', label: 'Flexo 1' },
-        { tipo: 'Flexo', maquina: 'Flexo 2', label: 'Flexo 2' },
-        { tipo: 'Flexo', maquina: 'Flexo 3', label: 'Flexo 3' },
-        { tipo: 'Flexo', maquina: 'Flexo 4', label: 'Flexo 4' }
+        { tipo: 'Armado', maquina: 'M13', label: 'M13' }
       ];
 
       const OBS_EMBARQUE_STATES_CLEAN = [
@@ -14083,15 +14080,34 @@
         // ---------------------------------------------------------------------
         // 1. RESUMEN DE TARIMAS LIBERADAS (EXCLUYENDO FRÍAS, SOLO TURNO ACTUAL)
         // ---------------------------------------------------------------------
+        // Asegurar que las tarimas estén cargadas desde la nube si aún no hay registros en memoria o cada 30s
+        const nowTs = Date.now();
+        if (!Array.isArray(state.tarimas) || state.tarimas.length === 0 || !obsState._lastTarimasFetchTs || (nowTs - obsState._lastTarimasFetchTs > 30000)) {
+          obsState._lastTarimasFetchTs = nowTs;
+          try {
+            const respT = await fetch(`${CLOUD_URL}/api/tarimas`, { cache: 'no-store' });
+            if (respT.ok) {
+              const remoteT = await respT.json();
+              if (Array.isArray(remoteT)) {
+                const onlyTar = remoteT.filter(item => item && item._record_type !== 'embarque' && item.maquina !== '__EMBARQUE__');
+                state.tarimas = typeof mergeRecordsById === 'function' ? mergeRecordsById(state.tarimas || [], onlyTar) : onlyTar;
+                safeLocalStorageSet('calidad_tarimas', JSON.stringify(stripPhotosForLocalCache(state.tarimas)));
+              }
+            }
+          } catch (e) {
+            console.warn('No se pudieron actualizar tarimas en Panel de Observación:', e);
+          }
+        }
+
         let localTarimas = JSON.parse(localStorage.getItem('calidad_tarimas')) || [];
         const tarimaMap = new Map();
+        localTarimas.forEach(t => { if (t && t.id) tarimaMap.set(String(t.id), t); });
         if (Array.isArray(state.tarimas)) {
           state.tarimas.forEach(t => { if (t && t.id) tarimaMap.set(String(t.id), t); });
         }
-        localTarimas.forEach(t => { if (t && t.id) tarimaMap.set(String(t.id), t); });
 
         const dayTarimas = Array.from(tarimaMap.values()).filter(t => {
-          if (!t || (!t.codigo_liberacion && !t.codigo_tarima)) return false;
+          if (!t || (!t.codigo_liberacion && !t.codigo_tarima && !t.estado_liberacion)) return false;
           if (t._record_type === 'embarque' || t.maquina === '__EMBARQUE__') return false;
           if (isFriasTarimaRecord(t)) return false;
           const dStr = getInspIsoDate(t);
@@ -14347,10 +14363,11 @@
         const prodByMachine = {};
         Object.values(latestByMachineShift).forEach(r => {
           const maqName = String(r.maquina || '').trim();
-          if (!maqName) return;
+          const tipoMaq = String(r.tipo_maquina || '').trim().toLowerCase();
+          if (!maqName || tipoMaq === 'flexo' || maqName.toLowerCase().startsWith('flexo')) return;
           if (!prodByMachine[maqName]) {
             prodByMachine[maqName] = {
-              tipo: r.tipo_maquina || (maqName.toLowerCase().startsWith('flexo') ? 'Flexo' : 'Armado'),
+              tipo: 'Armado',
               maquina: maqName,
               producidas: 0,
               tarima: 0,
