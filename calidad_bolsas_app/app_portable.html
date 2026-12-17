@@ -5877,14 +5877,32 @@
 
         if (!modal || !tbody) return;
 
+        const areaFilter = document.getElementById('stat-indep-area-select')?.value || '';
+        const marcaFilter = document.getElementById('stat-indep-marca-select')?.value || '';
+        const turnoFilter = document.getElementById('stat-indep-turno-select')?.value || '';
+        const fechaVal = document.getElementById('stat-indep-fecha-input')?.value || new Date().toISOString().split('T')[0];
+
         const tipoText = type === 'estatica' ? 'Estática (30 min)' : 'Dinámica (15 min)';
-        if (title) title.textContent = `🚨 Detalles de Defectos en Pruebas de Carga - ${machine.startsWith('Banda') ? machine : 'Máquina ' + machine} (${tipoText})`;
+        const turnoTitleSuffix = turnoFilter ? ` • ${turnoFilter === 'Dia' ? '1er Turno' : '2do Turno'}` : '';
+        if (title) title.textContent = `🚨 Detalles de Defectos en Pruebas de Carga - ${machine.startsWith('Banda') ? machine : 'Máquina ' + machine} (${tipoText}${turnoTitleSuffix})`;
 
         const allInsps = (state && state.inspecciones) ? state.inspecciones : [];
         const defects = allInsps.filter(i => {
           if (i.es_prueba_carga !== 1) return false;
           const isMachMatch = (i.maquina === machine || i.banda === machine);
           if (!isMachMatch) return false;
+          if (areaFilter && i.area !== areaFilter && !machine.startsWith('Banda')) return false;
+          if (marcaFilter) {
+            const m = (i.marca_especificaciones || i.marca_cliente || i.marca || '').trim().toUpperCase();
+            if (m !== marcaFilter) return false;
+          }
+          if (turnoFilter && getRecordShift(i) !== turnoFilter) return false;
+          const inspDate = getInspIsoDate(i);
+          if (statIndepPeriodo === 'dia' && inspDate !== fechaVal) return false;
+          if (statIndepPeriodo === 'semana' && getWeekNumber(inspDate) !== getWeekNumber(fechaVal)) return false;
+          if (statIndepPeriodo === 'mes' && inspDate.substring(0, 7) !== fechaVal.substring(0, 7)) return false;
+          if (statIndepPeriodo === 'ano' && inspDate.substring(0, 4) !== fechaVal.substring(0, 4)) return false;
+
           const rawTipo = String(i.carga_tipo_prueba || i.tipo_prueba_carga || '').toLowerCase();
           const isEst = rawTipo === 'estatica' || rawTipo.includes('estática') || rawTipo.includes('estatica');
           const isDin = rawTipo === 'dinamica' || rawTipo.includes('dinámica') || rawTipo.includes('dinamica');
@@ -5934,10 +5952,12 @@
         if (!modal || !tbody) return;
 
         const areaFilter = document.getElementById('stat-indep-area-select')?.value || '';
+        const marcaFilter = document.getElementById('stat-indep-marca-select')?.value || '';
+        const turnoFilter = document.getElementById('stat-indep-turno-select')?.value || '';
         const fechaVal = document.getElementById('stat-indep-fecha-input')?.value || new Date().toISOString().split('T')[0];
         const allInsps = (state && state.inspecciones) ? state.inspecciones : [];
 
-        // Aplicar los MISMOS filtros del periodo seleccionado para que solo salgan las inspecciones de ese periodo
+        // Aplicar los MISMOS filtros (área, marca, turno y periodo) para que solo salgan las inspecciones del filtro activo
         const machineInsps = allInsps.filter(insp => {
           // EXCLUIR Pruebas de Carga de este modal general, o incluir SOLO pruebas de carga si es el modal de carga
           if (filterType === 'carga') {
@@ -5949,6 +5969,11 @@
           const isBandaMatch = (insp.maquina === machineName || insp.banda === machineName);
           if (!isBandaMatch) return false;
           if (areaFilter && insp.area !== areaFilter && !machineName.startsWith('Banda')) return false;
+          if (marcaFilter) {
+            const m = (insp.marca_especificaciones || insp.marca_cliente || insp.marca || '').trim().toUpperCase();
+            if (m !== marcaFilter) return false;
+          }
+          if (turnoFilter && getRecordShift(insp) !== turnoFilter) return false;
 
           const inspDate = getInspIsoDate(insp);
           if (statIndepPeriodo === 'dia') return inspDate === fechaVal;
@@ -5960,12 +5985,13 @@
         });
 
         const periodLabel = statIndepPeriodo === 'dia' ? `del Día ${fechaVal}` : statIndepPeriodo === 'semana' ? 'de la Semana' : statIndepPeriodo === 'mes' ? `de ${fechaVal.substring(0, 7)}` : `del Año ${fechaVal.substring(0, 4)}`;
+        const turnoLabel = turnoFilter ? ` • ${turnoFilter === 'Dia' ? '1er Turno' : '2do Turno'}` : '';
         const dispName = machineName.startsWith('Banda') ? machineName : `Máquina ${machineName}`;
 
         if (title) {
           title.textContent = filterType === 'carga' 
-            ? `📊 Pruebas de Carga en ${dispName} (${periodLabel})`
-            : `📊 Inspecciones en ${dispName} (${periodLabel})`;
+            ? `📊 Pruebas de Carga en ${dispName} (${periodLabel}${turnoLabel})`
+            : `📊 Inspecciones en ${dispName} (${periodLabel}${turnoLabel})`;
         }
 
         const approvedCount = machineInsps.filter(i => i.resultado === 'Aprobado' || i.carga_resultado === 'Pasa').length;
