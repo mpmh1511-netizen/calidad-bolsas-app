@@ -1991,7 +1991,7 @@
               </div>
               <div class="form-group">
                 <label>Máquina</label>
-                <select id="insp-maquina" class="form-control" onchange="autoFillOperatorFromMachine('inspector')">
+                <select id="insp-maquina" class="form-control" onchange="autoFillOperatorFromMachine('inspector'); autoValidateBolsasMeasurements()">
                   <!-- Dinámico -->
                 </select>
               </div>
@@ -5619,15 +5619,15 @@
         let evalBadge = '';
         if (typeof evaluateBrandMeasurement === 'function' && hasA && hasL && hasF) {
           const brand = i.marca_especificaciones || i.marca_cliente || i.marca || '';
-          const ev = evaluateBrandMeasurement(brand, parseFloat(i.medida_ancho), parseFloat(i.medida_largo), parseFloat(i.medida_fuelle), u);
+          const ev = evaluateBrandMeasurement(brand, parseFloat(i.medida_ancho), parseFloat(i.medida_largo), parseFloat(i.medida_fuelle), u, i.maquina || '');
           if (ev && ev.complete) {
             const sp = ev.spec;
             const expStr = u === 'cm'
               ? `${sp.ancho}×${sp.alto}×${sp.fuelle} cm`
               : `${(sp.ancho/2.54).toFixed(1)}"×${(sp.alto/2.54).toFixed(1)}"×${(sp.fuelle/2.54).toFixed(1)}"`;
             evalBadge = ev.ok
-              ? ` <span style="background:#dcfce7; color:#166534; padding:1px 6px; border-radius:4px; font-size:0.72rem; font-weight:700;">✅ OK (${ev.key})</span>`
-              : ` <span style="background:#fee2e2; color:#b91c1c; padding:1px 6px; border-radius:4px; font-size:0.72rem; font-weight:700;">⚠️ Fuera de norma (esp. ${expStr})</span>`;
+              ? ` <span style="background:#dcfce7; color:#166534; padding:1px 6px; border-radius:4px; font-size:0.72rem; font-weight:700;">✅ OK (${ev.key}${ev.isM13 ? ' · M13 +1cm' : ''})</span>`
+              : ` <span style="background:#fee2e2; color:#b91c1c; padding:1px 6px; border-radius:4px; font-size:0.72rem; font-weight:700;">⚠️ Fuera de norma (esp. ${expStr}${ev.isM13 ? ' · M13 +1cm' : ''})</span>`;
           }
         }
 
@@ -11938,34 +11938,37 @@
         return key ? { key, specs: PREDEFINED_BRANDS[key] } : null;
       }
 
-      function evaluateBrandMeasurement(brandName, inAncho, inLargo, inFuelle, unit = 'in') {
+      function evaluateBrandMeasurement(brandName, inAncho, inLargo, inFuelle, unit = 'in', maquina = '') {
         const found = getBrandSpecs(brandName);
+        const isM13 = String(maquina || '').trim().toUpperCase() === 'M13';
         if (!found) return null;
-        if (isNaN(inAncho) || isNaN(inLargo) || isNaN(inFuelle)) return { ...found, complete: false };
+        if (isNaN(inAncho) || isNaN(inLargo) || isNaN(inFuelle)) return { ...found, isM13, complete: false };
 
         const anchoCm = unit === 'cm' ? inAncho : inAncho * 2.54;
         const altoCm = unit === 'cm' ? inLargo : inLargo * 2.54;
         const fuelleCm = unit === 'cm' ? inFuelle : inFuelle * 2.54;
-        const tolCm = 1.0;
+        const minTolCm = -1.0;
+        // Para M13 se autorizó +1.0 cm extra en todas las medidas (rango permitido: -1.0 cm a +2.0 cm)
+        const maxTolCm = isM13 ? 2.0 : 1.0;
 
         let best = null;
         let bestErr = Infinity;
         for (const sp of found.specs) {
-          const dA = Math.abs(anchoCm - sp.ancho);
-          const dL = Math.abs(altoCm - sp.alto);
-          const dF = Math.abs(fuelleCm - sp.fuelle);
-          const isAnchoOk = dA <= tolCm;
-          const isAltoOk = dL <= tolCm;
-          const isFuelleOk = dF <= tolCm;
+          const diffA = anchoCm - sp.ancho;
+          const diffL = altoCm - sp.alto;
+          const diffF = fuelleCm - sp.fuelle;
+          const isAnchoOk = diffA >= minTolCm && diffA <= maxTolCm;
+          const isAltoOk = diffL >= minTolCm && diffL <= maxTolCm;
+          const isFuelleOk = diffF >= minTolCm && diffF <= maxTolCm;
           const ok = isAnchoOk && isAltoOk && isFuelleOk;
-          const totalErr = dA + dL + dF;
+          const totalErr = Math.abs(diffA) + Math.abs(diffL) + Math.abs(diffF);
           if (ok || totalErr < bestErr) {
             bestErr = totalErr;
             best = { spec: sp, isAnchoOk, isAltoOk, isFuelleOk, ok, anchoCm, altoCm, fuelleCm };
             if (ok) break;
           }
         }
-        return { ...found, complete: true, ...best };
+        return { ...found, isM13, complete: true, ...best };
       }
 
       function getSelectedBolsasBrand() {
@@ -12028,11 +12031,15 @@
         const inLargo = parseFloat(document.getElementById('b-medida-largo').value);
         const inFuelle = parseFloat(document.getElementById('b-medida-fuelle').value);
         const unit = document.getElementById('b-medidas-unidad').value || 'in';
+        const selectedMaquina = document.getElementById('insp-maquina')?.value || '';
 
-        const evalRes = evaluateBrandMeasurement(currentBrand, inAncho, inLargo, inFuelle, unit);
+        const evalRes = evaluateBrandMeasurement(currentBrand, inAncho, inLargo, inFuelle, unit, selectedMaquina);
 
         if (evalRes) {
           const specLinesHtml = evalRes.specs.map(sp => `<div style="margin-top:2px;">• ${formatSpecLine(sp)}</div>`).join('');
+          const tolLabelHtml = evalRes.isM13
+            ? '(Tolerancia M13: -1.0 cm / +2.0 cm — +1 cm extra autorizado)'
+            : '(Tolerancia ±1.0 cm / ±0.4 in)';
 
           if (!evalRes.complete) {
             toggleMedidasDentro.checked = true;
@@ -12043,7 +12050,7 @@
               guideBox.style.borderColor = '#93c5fd';
               guideBox.style.color = '#1e3a8a';
               guideBox.innerHTML = `
-                <div>📏 <strong>Medidas oficiales para ${evalRes.key}</strong> <span style="font-size:0.75rem; color:#475569;">(Tolerancia ±1.0 cm / ±0.4 in)</span></div>
+                <div>📏 <strong>Medidas oficiales para ${evalRes.key}</strong> <span style="font-size:0.75rem; color:#475569;">${tolLabelHtml}</span></div>
                 ${specLinesHtml}
               `;
             }
@@ -12068,7 +12075,7 @@
               guideBox.style.borderColor = '#86efac';
               guideBox.style.color = '#166534';
               guideBox.innerHTML = `
-                <div>✅ <strong>Medidas dentro de norma para ${evalRes.key} (${sp.label})</strong></div>
+                <div>✅ <strong>Medidas dentro de norma para ${evalRes.key} (${sp.label})</strong> ${evalRes.isM13 ? '<span style="font-size:0.74rem; font-weight:700; color:#15803d;">· M13 (+1 cm extra autorizado)</span>' : ''}</div>
                 <div>${pill('Ancho', inAncho, expA, true)}${pill('Largo', inLargo, expL, true)}${pill('Fuelle', inFuelle, expF, true)}</div>
               `;
             }
@@ -12081,7 +12088,7 @@
               guideBox.style.borderColor = '#fca5a5';
               guideBox.style.color = '#991b1b';
               guideBox.innerHTML = `
-                <div>⚠️ <strong>Medida fuera de tolerancia para ${evalRes.key}</strong> <span style="font-size:0.75rem;">(Tolerancia ±1.0 cm / ±0.4 in)</span></div>
+                <div>⚠️ <strong>Medida fuera de tolerancia para ${evalRes.key}</strong> <span style="font-size:0.75rem;">${tolLabelHtml}</span></div>
                 <div>${pill('Ancho', inAncho, expA, evalRes.isAnchoOk)}${pill('Largo', inLargo, expL, evalRes.isAltoOk)}${pill('Fuelle', inFuelle, expF, evalRes.isFuelleOk)}</div>
                 <div style="margin-top:4px; font-size:0.76rem; color:#7f1d1d;">Referencia: ${evalRes.specs.map(formatSpecLine).join(' &nbsp;|&nbsp; ')}</div>
               `;
